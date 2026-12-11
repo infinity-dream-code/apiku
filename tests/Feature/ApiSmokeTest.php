@@ -32,7 +32,6 @@ class ApiSmokeTest extends TestCase
         ]);
 
         $user = User::factory()->create([
-            'email' => 'smoke@selamet.test',
             'password' => 'Password123!',
             'last_known_latitude' => -8.58,
             'last_known_longitude' => 116.10,
@@ -112,14 +111,13 @@ class ApiSmokeTest extends TestCase
     {
         $this->postJson('/api/v1/auth/register', [
             'name' => 'Smoke User',
-            'email' => 'smoke2@selamet.test',
             'phone' => '081200011122',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
         ])->assertCreated()->assertJsonStructure(['data' => ['token']]);
 
         $this->postJson('/api/v1/auth/login', [
-            'email' => 'smoke2@selamet.test',
+            'phone' => '081200011122',
             'password' => 'Password123!',
         ])->assertOk()->assertJsonStructure(['data' => ['token']]);
     }

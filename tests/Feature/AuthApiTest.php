@@ -15,7 +15,6 @@ class AuthApiTest extends TestCase
     {
         $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Budi Santoso',
-            'email' => 'budi@example.com',
             'phone' => '081234567890',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
@@ -23,24 +22,25 @@ class AuthApiTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.user.email', 'budi@example.com')
+            ->assertJsonPath('data.user.phone', '081234567890')
+            ->assertJsonMissingPath('data.user.email')
             ->assertJsonStructure(['data' => ['token']]);
 
         $this->assertDatabaseHas('users', [
-            'email' => 'budi@example.com',
             'phone' => '081234567890',
+            'name' => 'Budi Santoso',
         ]);
     }
 
     public function test_user_can_login_and_access_me(): void
     {
         $user = User::factory()->create([
-            'email' => 'budi@example.com',
+            'phone' => '081234567890',
             'password' => 'Password123!',
         ]);
 
         $login = $this->postJson('/api/v1/auth/login', [
-            'email' => 'budi@example.com',
+            'phone' => '081234567890',
             'password' => 'Password123!',
             'device_name' => 'Pixel 8',
         ]);
@@ -55,7 +55,8 @@ class AuthApiTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('data.id', $user->id)
-            ->assertJsonPath('data.email', 'budi@example.com');
+            ->assertJsonPath('data.phone', '081234567890')
+            ->assertJsonMissingPath('data.email');
     }
 
     public function test_user_can_logout(): void

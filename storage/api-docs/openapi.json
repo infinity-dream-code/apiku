@@ -62,7 +62,6 @@
         "properties": {
           "id": { "type": "integer", "example": 1 },
           "name": { "type": "string", "example": "Budi Santoso" },
-          "email": { "type": "string", "example": "budi@example.com" },
           "phone": { "type": "string", "example": "081234567890" },
           "last_known_latitude": { "type": "number", "nullable": true },
           "last_known_longitude": { "type": "number", "nullable": true },
@@ -141,10 +140,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "email", "phone", "password", "password_confirmation"],
+                "required": ["name", "phone", "password", "password_confirmation"],
                 "properties": {
                   "name": { "type": "string", "maxLength": 100 },
-                  "email": { "type": "string", "format": "email" },
                   "phone": { "type": "string", "maxLength": 20 },
                   "password": { "type": "string", "minLength": 8 },
                   "password_confirmation": { "type": "string" }
@@ -152,7 +150,6 @@
               },
               "example": {
                 "name": "Budi Santoso",
-                "email": "budi@example.com",
                 "phone": "081234567890",
                 "password": "Password123!",
                 "password_confirmation": "Password123!"
@@ -184,15 +181,15 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email", "password"],
+                "required": ["phone", "password"],
                 "properties": {
-                  "email": { "type": "string", "format": "email" },
+                  "phone": { "type": "string", "maxLength": 20 },
                   "password": { "type": "string" },
                   "device_name": { "type": "string" }
                 }
               },
               "example": {
-                "email": "budi@example.com",
+                "phone": "081234567890",
                 "password": "Password123!",
                 "device_name": "Pixel 8"
               }
@@ -201,7 +198,7 @@
         },
         "responses": {
           "200": { "description": "Login berhasil" },
-          "422": { "description": "Email/password salah" },
+          "422": { "description": "Nomor HP/password salah" },
           "429": { "description": "Rate limit" }
         }
       }

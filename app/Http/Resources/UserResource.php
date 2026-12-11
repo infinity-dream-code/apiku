@@ -15,7 +15,6 @@ class UserResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'email' => $this->email,
             'phone' => $this->phone,
             'last_known_latitude' => $this->last_known_latitude,
             'last_known_longitude' => $this->last_known_longitude,

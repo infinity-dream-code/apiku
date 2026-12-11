@@ -19,7 +19,6 @@ class AuthController extends Controller
     {
         $user = User::create([
             'name' => $request->string('name')->toString(),
-            'email' => $request->string('email')->toString(),
             'phone' => $request->string('phone')->toString(),
             'password' => $request->string('password')->toString(),
         ]);
@@ -34,11 +33,11 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-        $user = User::where('email', $request->string('email')->toString())->first();
+        $user = User::where('phone', $request->string('phone')->toString())->first();
 
         if (! $user || ! Hash::check($request->string('password')->toString(), $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['Email atau password salah.'],
+                'phone' => ['Nomor HP atau password salah.'],
             ]);
         }
 

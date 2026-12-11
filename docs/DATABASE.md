@@ -29,7 +29,7 @@ Perluasan dari migration Laravel default.
 |-------|------|------------|
 | id | BIGINT PK | |
 | name | VARCHAR(100) | |
-| email | VARCHAR(255) UNIQUE | login |
+| email | VARCHAR(255) UNIQUE NULL | legacy/opsional — auth pakai **phone** |
 | phone | VARCHAR(20) NULL UNIQUE | nomor pengguna |
 | password | VARCHAR(255) | hashed |
 | email_verified_at | TIMESTAMP NULL | |

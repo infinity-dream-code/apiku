@@ -46,7 +46,7 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(5)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
+            return Limit::perMinute(5)->by((string) $request->input('phone').'|'.$request->ip());
         });
 
         RateLimiter::for('register', function (Request $request) {

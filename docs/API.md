@@ -91,7 +91,6 @@ Auth: tidak
 ```json
 {
   "name": "Budi Santoso",
-  "email": "budi@example.com",
   "phone": "081234567890",
   "password": "Password123!",
   "password_confirmation": "Password123!"
@@ -103,9 +102,10 @@ Auth: tidak
 | Field | Aturan |
 |-------|--------|
 | name | required, string, max:100 |
-| email | required, email, unique:users |
 | phone | required, string, max:20, unique:users |
 | password | required, min:8, confirmed |
+
+Login/register memakai **nomor HP** (tanpa email).
 
 **Response 201**
 
@@ -117,7 +117,6 @@ Auth: tidak
     "user": {
       "id": 1,
       "name": "Budi Santoso",
-      "email": "budi@example.com",
       "phone": "081234567890"
     },
     "token": "1|xxxxxxxxxxxxxxxx"
@@ -135,7 +134,7 @@ Rate limit: ketat
 
 ```json
 {
-  "email": "budi@example.com",
+  "phone": "081234567890",
   "password": "Password123!",
   "device_name": "Pixel 8"
 }
@@ -151,7 +150,6 @@ Rate limit: ketat
     "user": {
       "id": 1,
       "name": "Budi Santoso",
-      "email": "budi@example.com",
       "phone": "081234567890"
     },
     "token": "2|yyyyyyyyyyyyyyyy"
@@ -173,7 +171,6 @@ Auth: Bearer
   "data": {
     "id": 1,
     "name": "Budi Santoso",
-    "email": "budi@example.com",
     "phone": "081234567890",
     "last_known_latitude": -6.2000000,
     "last_known_longitude": 106.8166667,
