@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class AuthController extends Controller
 {
@@ -25,34 +26,45 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): JsonResponse
     {
         $phone = $request->string('phone')->toString();
-
-        if ((bool) config('selamet.otp.required_on_register', true)) {
-            $ok = $this->otpService->consumeVerificationToken(
-                $phone,
-                OtpCode::PURPOSE_REGISTER,
-                $request->input('verification_token'),
-            );
-
-            if (! $ok) {
-                return ApiResponse::error(
-                    'Token OTP tidak valid atau sudah kadaluarsa. Verifikasi OTP ulang.',
-                    422
-                );
-            }
-        }
+        $otpRequired = (bool) config('selamet.otp.required_on_register', true);
 
         $user = User::create([
             'name' => $request->string('name')->toString(),
             'phone' => $phone,
             'password' => $request->string('password')->toString(),
+            'phone_verified_at' => $otpRequired ? null : now(),
         ]);
 
-        $token = $user->createToken('mobile')->plainTextToken;
+        if (! $otpRequired) {
+            $token = $user->createToken('mobile')->plainTextToken;
+
+            return ApiResponse::success([
+                'user' => new UserResource($user),
+                'token' => $token,
+                'otp_required' => false,
+            ], 'Registrasi berhasil', 201);
+        }
+
+        try {
+            $otp = $this->otpService->send($phone, OtpCode::PURPOSE_REGISTER);
+        } catch (RuntimeException $e) {
+            // Akun sudah dibuat; user bisa minta ulang OTP.
+            return ApiResponse::success([
+                'user' => new UserResource($user),
+                'token' => null,
+                'otp_required' => true,
+                'otp_sent' => false,
+                'otp_error' => $e->getMessage(),
+            ], 'Akun dibuat, tetapi OTP gagal dikirim. Minta ulang via /auth/otp/send.', 201);
+        }
 
         return ApiResponse::success([
             'user' => new UserResource($user),
-            'token' => $token,
-        ], 'Registrasi berhasil', 201);
+            'token' => null,
+            'otp_required' => true,
+            'otp_sent' => true,
+            'otp' => $otp,
+        ], 'Registrasi diterima. Masukkan kode OTP dari WhatsApp untuk mengaktifkan akun.', 201);
     }
 
     public function login(LoginRequest $request): JsonResponse
@@ -67,6 +79,18 @@ class AuthController extends Controller
 
         if (! $user->is_active) {
             return ApiResponse::error('Akun tidak aktif.', 403);
+        }
+
+        if ((bool) config('selamet.otp.required_on_register', true) && $user->phone_verified_at === null) {
+            return ApiResponse::error(
+                'Nomor HP belum diverifikasi. Minta OTP lalu verifikasi dulu.',
+                403,
+                [
+                    'otp_required' => true,
+                    'phone' => $user->phone,
+                    'purpose' => OtpCode::PURPOSE_REGISTER,
+                ]
+            );
         }
 
         $deviceName = $request->input('device_name', 'mobile');

@@ -109,6 +109,8 @@ class ApiSmokeTest extends TestCase
 
     public function test_public_auth_endpoints(): void
     {
+        config(['selamet.otp.required_on_register' => false]);
+
         $this->postJson('/api/v1/auth/register', [
             'name' => 'Smoke User',
             'phone' => '081200011122',

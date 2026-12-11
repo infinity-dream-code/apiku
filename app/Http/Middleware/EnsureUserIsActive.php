@@ -19,6 +19,17 @@ class EnsureUserIsActive
             return ApiResponse::error('Akun tidak aktif.', 403);
         }
 
+        if (
+            $user !== null
+            && (bool) config('selamet.otp.required_on_register', true)
+            && $user->phone_verified_at === null
+        ) {
+            return ApiResponse::error(
+                'Nomor HP belum diverifikasi OTP. Selesaikan verifikasi dulu.',
+                403
+            );
+        }
+
         return $next($request);
     }
 }

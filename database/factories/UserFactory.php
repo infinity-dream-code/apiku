@@ -19,6 +19,7 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'phone' => '08'.fake()->unique()->numerify('##########'),
             'password' => 'password',
+            'phone_verified_at' => now(),
             'is_active' => true,
             'remember_token' => Str::random(10),
         ];

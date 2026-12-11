@@ -16,6 +16,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'phone' => $this->phone,
+            'phone_verified_at' => optional($this->phone_verified_at)?->toIso8601String(),
+            'phone_verified' => $this->phone_verified_at !== null,
             'last_known_latitude' => $this->last_known_latitude,
             'last_known_longitude' => $this->last_known_longitude,
             'last_location_at' => optional($this->last_location_at)?->toIso8601String(),

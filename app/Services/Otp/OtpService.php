@@ -3,6 +3,7 @@
 namespace App\Services\Otp;
 
 use App\Models\OtpCode;
+use App\Models\User;
 use App\Services\Notification\FonnteService;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\Hash;
@@ -109,20 +110,43 @@ class OtpService
         }
 
         $tokenTtl = (int) config('selamet.otp.verification_token_minutes', 15);
-        $token = Str::random(48);
+        $verificationToken = Str::random(48);
 
         $otp->forceFill([
             'verified_at' => now(),
-            'verification_token' => $token,
+            'verification_token' => $verificationToken,
             'token_expires_at' => now()->addMinutes($tokenTtl),
         ])->save();
 
-        return [
+        $result = [
             'phone' => $phone,
             'purpose' => $purpose,
-            'verification_token' => $token,
+            'verification_token' => $verificationToken,
             'token_expires_in_seconds' => $tokenTtl * 60,
+            'access_token' => null,
+            'user' => null,
         ];
+
+        // Register: setelah OTP benar → aktifkan akun + kasih token login.
+        if ($purpose === OtpCode::PURPOSE_REGISTER) {
+            $user = User::query()->where('phone', $phone)->first();
+
+            if ($user !== null) {
+                if ($user->phone_verified_at === null) {
+                    $user->forceFill(['phone_verified_at' => now()])->save();
+                }
+
+                $result['access_token'] = $user->createToken('mobile')->plainTextToken;
+                $result['user'] = [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'phone' => $user->phone,
+                    'phone_verified_at' => optional($user->phone_verified_at)?->toIso8601String(),
+                ];
+            }
+        }
+
+        return $result;
     }
 
     public function consumeVerificationToken(string $phone, string $purpose, ?string $token): bool

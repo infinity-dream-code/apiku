@@ -83,14 +83,18 @@ Laravel Sanctum. Setelah login/register, simpan `token` di secure storage Flutte
 
 Login/register memakai **nomor HP** (tanpa email). OTP dikirim via WhatsApp (Fonnte).
 
-### 1.0 OTP (WhatsApp)
+### Alur register (benar)
 
-Alur Flutter:
-1. `POST /auth/otp/send` → kode masuk WA
-2. `POST /auth/otp/verify` → dapat `verification_token`
-3. Register / simpan kontak darurat dengan token itu
+1. User isi form → `POST /auth/register` (nama, HP, password)
+2. Server buat akun + **kirim OTP ke WA** (belum kasih token akses)
+3. User masukkan 6 digit → `POST /auth/otp/verify`
+4. Server aktifkan HP + kembalikan `access_token` (baru boleh pakai app)
 
-#### Kirim OTP
+Resend OTP: `POST /auth/otp/send` `{ "phone", "purpose": "register" }`
+
+### 1.0 OTP
+
+#### Kirim / resend OTP
 
 `POST /auth/otp/send`  
 Auth: tidak · throttle
@@ -102,7 +106,7 @@ Auth: tidak · throttle
 }
 ```
 
-`purpose`: `register` | `emergency_contact` | `login` (default `register`)
+`purpose`: `register` | `emergency_contact` | `login`
 
 #### Verifikasi OTP
 
@@ -116,7 +120,8 @@ Auth: tidak · throttle
 }
 ```
 
-**Response 200:** `verification_token` (berlaku ~15 menit, sekali pakai).
+**Response 200 (register):** `access_token` + data user (akun aktif).  
+Untuk `emergency_contact`: dapat `verification_token` untuk `POST /emergency-contacts`.
 
 ### 1.1 Registrasi
 
@@ -130,8 +135,7 @@ Auth: tidak
   "name": "Budi Santoso",
   "phone": "081234567890",
   "password": "Password123!",
-  "password_confirmation": "Password123!",
-  "verification_token": "dari_otp_verify"
+  "password_confirmation": "Password123!"
 }
 ```
 
@@ -142,7 +146,8 @@ Auth: tidak
 | name | required, string, max:100 |
 | phone | required, angka saja, diawali `08`/`62`, panjang 10–18, unique:users |
 | password | required, min:8, confirmed |
-| verification_token | required jika `OTP_REQUIRED_ON_REGISTER=true` |
+
+Jika OTP wajib: response `token: null`, `otp_sent: true` — lanjut verifikasi OTP.
 
 **Response 201**
 

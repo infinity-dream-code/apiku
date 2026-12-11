@@ -46,6 +46,10 @@ class OtpController extends Controller
             return ApiResponse::error($e->getMessage(), 422);
         }
 
-        return ApiResponse::success($data, 'OTP valid');
+        $message = ($data['access_token'] ?? null)
+            ? 'OTP valid. Akun aktif, silakan masuk aplikasi.'
+            : 'OTP valid';
+
+        return ApiResponse::success($data, $message);
     }
 }

@@ -23,22 +23,17 @@ class RegisterRequest extends ApiFormRequest
 
     public function rules(): array
     {
-        $otpRequired = (bool) config('selamet.otp.required_on_register', true);
-
         return [
             'name' => ['required', 'string', 'max:100'],
             'phone' => array_merge(PhoneNumber::rules(), [
                 Rule::unique('users', 'phone'),
             ]),
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'verification_token' => [$otpRequired ? 'required' : 'nullable', 'string', 'min:20', 'max:80'],
         ];
     }
 
     public function messages(): array
     {
-        return array_merge(PhoneNumber::messages(), [
-            'verification_token.required' => 'Verifikasi OTP wajib. Kirim OTP dulu lalu verifikasi.',
-        ]);
+        return PhoneNumber::messages();
     }
 }

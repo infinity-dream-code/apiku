@@ -13,6 +13,8 @@ class AuthApiTest extends TestCase
 
     public function test_user_can_register(): void
     {
+        config(['selamet.otp.required_on_register' => false]);
+
         $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Budi Santoso',
             'phone' => '081234567890',

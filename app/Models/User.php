@@ -20,6 +20,7 @@ class User extends Authenticatable
         'name',
         'phone',
         'password',
+        'phone_verified_at',
         'last_known_latitude',
         'last_known_longitude',
         'last_location_at',
@@ -33,6 +34,7 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
+        'phone_verified_at' => 'datetime',
         'last_location_at' => 'datetime',
         'last_known_latitude' => 'float',
         'last_known_longitude' => 'float',
@@ -40,6 +42,11 @@ class User extends Authenticatable
         'is_active' => 'boolean',
         'password' => 'hashed',
     ];
+
+    public function hasVerifiedPhone(): bool
+    {
+        return $this->phone_verified_at !== null;
+    }
 
     public function emergencyContacts(): HasMany
     {

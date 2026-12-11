@@ -168,6 +168,7 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Verifikasi kode OTP",
+        "description": "purpose=register → aktifkan akun + access_token. purpose=emergency_contact → verification_token untuk simpan kontak.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -194,7 +195,7 @@
           }
         },
         "responses": {
-          "200": { "description": "OTP valid + verification_token" },
+          "200": { "description": "OTP valid (+ access_token jika register)" },
           "422": { "description": "Kode salah / kadaluarsa" }
         }
       }
@@ -203,7 +204,7 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Registrasi pengguna",
-        "description": "Wajib verification_token dari POST /auth/otp/verify (purpose=register) jika OTP_REQUIRED_ON_REGISTER=true.",
+        "description": "Isi nama+HP+password dulu. Jika OTP wajib, server kirim OTP WA dan belum kasih access token. Lanjut POST /auth/otp/verify.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -211,28 +212,26 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "phone", "password", "password_confirmation", "verification_token"],
+                "required": ["name", "phone", "password", "password_confirmation"],
                 "properties": {
                   "name": { "type": "string", "maxLength": 100 },
                   "phone": { "type": "string", "maxLength": 20 },
                   "password": { "type": "string", "minLength": 8 },
-                  "password_confirmation": { "type": "string" },
-                  "verification_token": { "type": "string", "description": "Dari /auth/otp/verify" }
+                  "password_confirmation": { "type": "string" }
                 }
               },
               "example": {
                 "name": "Budi Santoso",
                 "phone": "081234567890",
                 "password": "Password123!",
-                "password_confirmation": "Password123!",
-                "verification_token": "abc..."
+                "password_confirmation": "Password123!"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Registrasi berhasil",
+            "description": "Akun dibuat; jika OTP wajib → otp_sent=true, token=null",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiSuccess" }

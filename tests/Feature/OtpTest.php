@@ -13,6 +13,59 @@ class OtpTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_register_then_otp_then_access_token(): void
+    {
+        config([
+            'selamet.otp.required_on_register' => true,
+            'fonnte.token' => 'test-fonnte-token',
+        ]);
+
+        Http::fake([
+            'https://api.fonnte.com/*' => Http::response(['status' => true, 'detail' => 'success'], 200),
+        ]);
+
+        $register = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Budi',
+            'phone' => '081234567890',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+
+        $register->assertCreated()
+            ->assertJsonPath('data.otp_required', true)
+            ->assertJsonPath('data.otp_sent', true)
+            ->assertJsonPath('data.token', null);
+
+        $this->assertDatabaseHas('users', [
+            'phone' => '081234567890',
+            'phone_verified_at' => null,
+        ]);
+
+        // Simulasikan kode yang sama dengan yang disimpan (replace hash untuk tes).
+        OtpCode::query()->where('phone', '081234567890')->delete();
+        OtpCode::create([
+            'phone' => '081234567890',
+            'purpose' => 'register',
+            'code_hash' => Hash::make('123456'),
+            'expires_at' => now()->addMinutes(5),
+        ]);
+
+        $verify = $this->postJson('/api/v1/auth/otp/verify', [
+            'phone' => '081234567890',
+            'code' => '123456',
+            'purpose' => 'register',
+        ]);
+
+        $verify->assertOk()
+            ->assertJsonStructure(['data' => ['access_token', 'user']]);
+
+        $this->assertNotNull($verify->json('data.access_token'));
+        $this->assertDatabaseHas('users', [
+            'phone' => '081234567890',
+        ]);
+        $this->assertNotNull(User::where('phone', '081234567890')->value('phone_verified_at'));
+    }
+
     public function test_send_otp_via_fonnte(): void
     {
         config(['fonnte.token' => 'test-fonnte-token']);
@@ -33,50 +86,6 @@ class OtpTest extends TestCase
             'phone' => '085777433886',
             'purpose' => 'register',
         ]);
-    }
-
-    public function test_verify_otp_returns_verification_token(): void
-    {
-        OtpCode::create([
-            'phone' => '085777433886',
-            'purpose' => 'register',
-            'code_hash' => Hash::make('123456'),
-            'expires_at' => now()->addMinutes(5),
-        ]);
-
-        $this->postJson('/api/v1/auth/otp/verify', [
-            'phone' => '085777433886',
-            'code' => '123456',
-            'purpose' => 'register',
-        ])
-            ->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonStructure(['data' => ['verification_token']]);
-    }
-
-    public function test_register_requires_valid_otp_token_when_enabled(): void
-    {
-        config(['selamet.otp.required_on_register' => true]);
-
-        OtpCode::create([
-            'phone' => '081234567890',
-            'purpose' => 'register',
-            'code_hash' => Hash::make('654321'),
-            'expires_at' => now()->addMinutes(5),
-            'verified_at' => now(),
-            'verification_token' => 'token-register-ok-123456789012',
-            'token_expires_at' => now()->addMinutes(15),
-        ]);
-
-        $this->postJson('/api/v1/auth/register', [
-            'name' => 'Budi',
-            'phone' => '081234567890',
-            'password' => 'Password123!',
-            'password_confirmation' => 'Password123!',
-            'verification_token' => 'token-register-ok-123456789012',
-        ])
-            ->assertCreated()
-            ->assertJsonPath('data.user.phone', '081234567890');
     }
 
     public function test_emergency_contact_requires_otp_when_enabled(): void
