@@ -102,7 +102,7 @@ Auth: tidak
 | Field | Aturan |
 |-------|--------|
 | name | required, string, max:100 |
-| phone | required, string, max:20, unique:users |
+| phone | required, angka saja, diawali `08`/`62`, panjang 10–18, unique:users |
 | password | required, min:8, confirmed |
 
 Login/register memakai **nomor HP** (tanpa email).
@@ -791,7 +791,7 @@ Auth: Bearer
 | Field | Aturan |
 |-------|--------|
 | name | required, string, max:100 |
-| phone | required, string, max:20 |
+| phone | required, angka saja, diawali `08`/`62`, panjang 10–18 |
 | relationship | nullable, string, max:50 |
 | is_primary | boolean |
 | notify_on_sos | boolean |

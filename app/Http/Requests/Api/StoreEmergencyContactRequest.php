@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Support\PhoneNumber;
 use Illuminate\Validation\Rule;
 
 class StoreEmergencyContactRequest extends ApiFormRequest
@@ -11,20 +12,33 @@ class StoreEmergencyContactRequest extends ApiFormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('phone')) {
+            $this->merge([
+                'phone' => PhoneNumber::normalize($this->input('phone')),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'phone' => [
-                'required',
-                'string',
-                'max:20',
-                Rule::unique('emergency_contacts', 'phone')->where(fn ($q) => $q->where('user_id', $this->user()->id)),
-            ],
+            'phone' => array_merge(PhoneNumber::rules(), [
+                Rule::unique('emergency_contacts', 'phone')->where(
+                    fn ($q) => $q->where('user_id', $this->user()->id)
+                ),
+            ]),
             'relationship' => ['nullable', 'string', 'max:50'],
             'is_primary' => ['sometimes', 'boolean'],
             'notify_on_sos' => ['sometimes', 'boolean'],
             'notify_on_need_help' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return PhoneNumber::messages();
     }
 }

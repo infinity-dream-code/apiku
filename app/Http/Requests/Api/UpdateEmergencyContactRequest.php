@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Support\PhoneNumber;
 use Illuminate\Validation\Rule;
 
 class UpdateEmergencyContactRequest extends ApiFormRequest
@@ -9,6 +10,15 @@ class UpdateEmergencyContactRequest extends ApiFormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('phone')) {
+            $this->merge([
+                'phone' => PhoneNumber::normalize($this->input('phone')),
+            ]);
+        }
     }
 
     public function rules(): array
@@ -21,7 +31,9 @@ class UpdateEmergencyContactRequest extends ApiFormRequest
                 'sometimes',
                 'required',
                 'string',
-                'max:20',
+                'min:10',
+                'max:18',
+                'regex:/^(08\d{8,16}|62\d{8,16})$/',
                 Rule::unique('emergency_contacts', 'phone')
                     ->where(fn ($q) => $q->where('user_id', $this->user()->id))
                     ->ignore($contactId),
@@ -31,5 +43,10 @@ class UpdateEmergencyContactRequest extends ApiFormRequest
             'notify_on_sos' => ['sometimes', 'boolean'],
             'notify_on_need_help' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return PhoneNumber::messages();
     }
 }
