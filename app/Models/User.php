@@ -18,7 +18,6 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
-        'email',
         'phone',
         'password',
         'last_known_latitude',
@@ -34,7 +33,6 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
-        'email_verified_at' => 'datetime',
         'last_location_at' => 'datetime',
         'last_known_latitude' => 'float',
         'last_known_longitude' => 'float',

@@ -8,15 +8,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::getConnection()->getDriverName() === 'mysql') {
+        // Historis: dulu email dibuat NOT NULL. Skip jika kolom sudah tidak ada.
+        if (
+            Schema::getConnection()->getDriverName() === 'mysql'
+            && Schema::hasColumn('users', 'email')
+        ) {
             DB::statement('ALTER TABLE `users` MODIFY `email` VARCHAR(255) NULL');
         }
     }
 
     public function down(): void
     {
-        if (Schema::getConnection()->getDriverName() === 'mysql') {
-            DB::statement('ALTER TABLE `users` MODIFY `email` VARCHAR(255) NOT NULL');
-        }
+        // no-op
     }
 };

@@ -17,7 +17,6 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
-            'email' => null,
             'phone' => '08'.fake()->unique()->numerify('##########'),
             'password' => 'password',
             'is_active' => true,
