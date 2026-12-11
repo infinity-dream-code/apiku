@@ -1,0 +1,690 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SELAMET API",
+    "description": "Backend REST API untuk aplikasi Android SELAMET (Flutter).\n\nEnvelope response:\n- sukses: `{ success, message, data }`\n- error: `{ success, message, errors? }`\n\nSumber data gempa: BMKG. Attribution wajib dicantumkan di aplikasi.",
+    "version": "1.2.0",
+    "contact": {
+      "name": "SELAMET Backend"
+    }
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "API v1 (relatif terhadap host aplikasi)"
+    }
+  ],
+  "tags": [
+    { "name": "Auth" },
+    { "name": "Locations" },
+    { "name": "Earthquakes" },
+    { "name": "Device Tokens" },
+    { "name": "Safety" },
+    { "name": "Check-ins" },
+    { "name": "Demo" },
+    { "name": "SOS" },
+    { "name": "Emergency Contacts" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "sanctum": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum",
+        "description": "Token dari /auth/login atau /auth/register"
+      }
+    },
+    "schemas": {
+      "ApiSuccess": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string", "example": "OK" },
+          "data": {}
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string" },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "Budi Santoso" },
+          "email": { "type": "string", "example": "budi@example.com" },
+          "phone": { "type": "string", "example": "081234567890" },
+          "last_known_latitude": { "type": "number", "nullable": true },
+          "last_known_longitude": { "type": "number", "nullable": true },
+          "last_location_at": { "type": "string", "format": "date-time", "nullable": true },
+          "last_location_accuracy_m": { "type": "number", "nullable": true },
+          "is_active": { "type": "boolean" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Earthquake": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "datetime": { "type": "string", "format": "date-time" },
+          "latitude": { "type": "number" },
+          "longitude": { "type": "number" },
+          "magnitude": { "type": "number", "example": 3.6 },
+          "depth_km": { "type": "number", "example": 7 },
+          "region": { "type": "string" },
+          "potency": { "type": "string", "nullable": true },
+          "felt": { "type": "string", "nullable": true },
+          "shakemap_url": { "type": "string", "nullable": true },
+          "source_feed": { "type": "string" },
+          "attribution": { "type": "string", "example": "BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)" }
+        }
+      },
+      "EmergencyContact": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "phone": { "type": "string" },
+          "relationship": { "type": "string", "nullable": true },
+          "is_primary": { "type": "boolean" },
+          "notify_on_sos": { "type": "boolean" },
+          "notify_on_need_help": { "type": "boolean" }
+        }
+      },
+      "SosReport": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "status": { "type": "string", "example": "notifying" },
+          "trigger_type": { "type": "string", "enum": ["manual", "safety_need_help", "auto"] },
+          "reported_at": { "type": "string", "format": "date-time" },
+          "latitude": { "type": "number" },
+          "longitude": { "type": "number" },
+          "location_accuracy_m": { "type": "number", "nullable": true },
+          "earthquake_event_id": { "type": "integer", "nullable": true },
+          "message": { "type": "string", "nullable": true },
+          "emergency_notifications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contact_name": { "type": "string" },
+                "channel": { "type": "string" },
+                "status": { "type": "string" },
+                "sent_at": { "type": "string", "format": "date-time", "nullable": true }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Registrasi pengguna",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "phone", "password", "password_confirmation"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 100 },
+                  "email": { "type": "string", "format": "email" },
+                  "phone": { "type": "string", "maxLength": 20 },
+                  "password": { "type": "string", "minLength": 8 },
+                  "password_confirmation": { "type": "string" }
+                }
+              },
+              "example": {
+                "name": "Budi Santoso",
+                "email": "budi@example.com",
+                "phone": "081234567890",
+                "password": "Password123!",
+                "password_confirmation": "Password123!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registrasi berhasil",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiSuccess" }
+              }
+            }
+          },
+          "422": { "description": "Validasi gagal" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" },
+                  "device_name": { "type": "string" }
+                }
+              },
+              "example": {
+                "email": "budi@example.com",
+                "password": "Password123!",
+                "device_name": "Pixel 8"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login berhasil" },
+          "422": { "description": "Email/password salah" },
+          "429": { "description": "Rate limit" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Profil pengguna login",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": { "description": "OK" },
+          "401": { "description": "Unauthenticated" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Logout (cabut token saat ini)",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": { "description": "Logout berhasil" }
+        }
+      }
+    },
+    "/locations": {
+      "post": {
+        "tags": ["Locations"],
+        "summary": "Kirim / perbarui lokasi",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["latitude", "longitude"],
+                "properties": {
+                  "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+                  "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+                  "accuracy_m": { "type": "number", "minimum": 0 },
+                  "recorded_at": { "type": "string", "format": "date-time" }
+                }
+              },
+              "example": {
+                "latitude": -6.2,
+                "longitude": 106.8166667,
+                "accuracy_m": 12.5,
+                "recorded_at": "2026-12-10T10:05:00+00:00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Lokasi diperbarui" }
+        }
+      }
+    },
+    "/locations/latest": {
+      "get": {
+        "tags": ["Locations"],
+        "summary": "Lokasi terakhir pengguna",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      }
+    },
+    "/earthquakes/latest": {
+      "get": {
+        "tags": ["Earthquakes"],
+        "summary": "Gempa terbaru",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": { "description": "OK (data null jika belum ada)" }
+        }
+      }
+    },
+    "/earthquakes": {
+      "get": {
+        "tags": ["Earthquakes"],
+        "summary": "Riwayat gempa",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 1 }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": { "type": "integer", "default": 15, "maximum": 50 }
+          },
+          {
+            "name": "min_magnitude",
+            "in": "query",
+            "schema": { "type": "number" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      }
+    },
+    "/earthquakes/{id}": {
+      "get": {
+        "tags": ["Earthquakes"],
+        "summary": "Detail gempa",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      }
+    },
+    "/device-tokens": {
+      "post": {
+        "tags": ["Device Tokens"],
+        "summary": "Daftarkan / perbarui token FCM",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["token", "platform"],
+                "properties": {
+                  "token": { "type": "string", "maxLength": 512 },
+                  "platform": { "type": "string", "enum": ["android", "ios"] },
+                  "device_name": { "type": "string" },
+                  "app_version": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Token disimpan" }
+        }
+      },
+      "delete": {
+        "tags": ["Device Tokens"],
+        "summary": "Nonaktifkan token FCM",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["token"],
+                "properties": {
+                  "token": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Token dinonaktifkan" }
+        }
+      }
+    },
+    "/check-ins/pending": {
+      "get": {
+        "tags": ["Check-ins"],
+        "summary": "Ambil check-in harian yang belum dijawab",
+        "description": "Check-in dikirim tiap pagi (default 08:00 WIB). Jika belum dijawab 36 jam → pengingat FCM. 6 jam setelah pengingat masih kosong → WA kontak darurat. Jawab TIDAK → langsung WA kontak darurat. Tidak merespons bukan bukti kecelakaan.",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": {
+            "description": "OK (data null jika tidak ada pending)"
+          }
+        }
+      }
+    },
+    "/check-ins/{id}/respond": {
+      "post": {
+        "tags": ["Check-ins"],
+        "summary": "Jawab check-in YA atau TIDAK",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["answer"],
+                "properties": {
+                  "answer": { "type": "string", "enum": ["YA", "TIDAK"] },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" }
+                }
+              },
+              "example": {
+                "answer": "YA",
+                "latitude": -6.2,
+                "longitude": 106.8166667
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Tersimpan" },
+          "404": { "description": "Check-in tidak ditemukan" }
+        }
+      }
+    },
+    "/demo/status": {
+      "get": {
+        "tags": ["Demo"],
+        "summary": "Status mode demo",
+        "description": "Cek apakah DEMO_MODE_ENABLED aktif. Mode demo membuat gempa palsu dekat lokasi user agar bisa diuji tanpa ke lokasi gempa BMKG sungguhan. Matikan di production.",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": {
+            "description": "Status demo + default magnitude/offset"
+          }
+        }
+      }
+    },
+    "/demo/earthquakes": {
+      "post": {
+        "tags": ["Demo"],
+        "summary": "Simulasi gempa dekat lokasi user",
+        "description": "Tombol uji dari Swagger/Flutter. Membuat event gempa sumber `demo` ~offset_km dari lokasi user, lalu menjalankan matching + safety confirmation seperti gempa BMKG. Mode `near_me` = sintetis; `clone_latest` = salin metadata gempa BMKG terbaru tapi dipindah dekat user. Rate limit 10/menit. Butuh lokasi user (POST /locations) atau kirim latitude/longitude di body.",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": ["near_me", "clone_latest"],
+                    "default": "near_me"
+                  },
+                  "magnitude": { "type": "number", "minimum": 1, "maximum": 10, "example": 5.2 },
+                  "offset_km": { "type": "number", "minimum": 0, "maximum": 300, "example": 15 },
+                  "depth_km": { "type": "number", "minimum": 1, "maximum": 700, "example": 10 },
+                  "latitude": { "type": "number", "description": "Opsional: set lokasi user sekaligus" },
+                  "longitude": { "type": "number", "description": "Opsional: set lokasi user sekaligus" },
+                  "sync": { "type": "boolean", "default": true, "description": "true = matching langsung (cocok untuk uji)" }
+                }
+              },
+              "example": {
+                "mode": "near_me",
+                "magnitude": 5.2,
+                "offset_km": 15,
+                "latitude": -6.2088,
+                "longitude": 106.8456,
+                "sync": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Gempa demo dibuat + matching dijalankan" },
+          "403": { "description": "DEMO_MODE_ENABLED=false" },
+          "422": { "description": "Lokasi user belum ada / validasi gagal" }
+        }
+      }
+    },
+    "/safety-confirmations": {
+      "post": {
+        "tags": ["Safety"],
+        "summary": "Kirim konfirmasi keselamatan",
+        "description": "Status AMAN atau BUTUH_BANTUAN. BELUM_MERESPONS adalah default sistem dan bukan bukti kecelakaan. BUTUH_BANTUAN memicu notifikasi kontak darurat via Fonnte. Jika BELUM_MERESPONS selama 6 jam setelah alert gempa, kontak darurat juga dikabari otomatis.",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["earthquake_event_id", "status"],
+                "properties": {
+                  "earthquake_event_id": { "type": "integer" },
+                  "status": { "type": "string", "enum": ["AMAN", "BUTUH_BANTUAN"] },
+                  "latitude": { "type": "number" },
+                  "longitude": { "type": "number" },
+                  "note": { "type": "string", "nullable": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Tersimpan" }
+        }
+      },
+      "get": {
+        "tags": ["Safety"],
+        "summary": "Status konfirmasi untuk kejadian gempa",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          {
+            "name": "earthquake_event_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      }
+    },
+    "/sos": {
+      "post": {
+        "tags": ["SOS"],
+        "summary": "Kirim laporan SOS",
+        "description": "Rate limited. Menyimpan laporan lalu mengantrikan pemberitahuan ke kontak darurat (Fonnte).",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["trigger_type", "latitude", "longitude"],
+                "properties": {
+                  "trigger_type": { "type": "string", "enum": ["manual", "safety_need_help", "auto"] },
+                  "latitude": { "type": "number", "example": -6.2088 },
+                  "longitude": { "type": "number", "example": 106.8456 },
+                  "location_accuracy_m": { "type": "number", "nullable": true },
+                  "location_updated_at": { "type": "string", "format": "date-time", "nullable": true },
+                  "earthquake_event_id": { "type": "integer", "nullable": true, "description": "Opsional. Jangan isi 0 — biarkan kosong/null jika tidak terkait gempa." },
+                  "message": { "type": "string", "nullable": true }
+                }
+              },
+              "example": {
+                "trigger_type": "manual",
+                "latitude": -6.2088,
+                "longitude": 106.8456,
+                "message": "Tolong segera hubungi saya"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "SOS diterima" },
+          "422": { "description": "Validasi gagal" },
+          "429": { "description": "Rate limit" }
+        }
+      },
+      "get": {
+        "tags": ["SOS"],
+        "summary": "Riwayat SOS pengguna",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      }
+    },
+    "/sos/{id}": {
+      "get": {
+        "tags": ["SOS"],
+        "summary": "Detail / status laporan SOS",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK" },
+          "404": { "description": "Tidak ditemukan / bukan milik user" }
+        }
+      }
+    },
+    "/emergency-contacts": {
+      "get": {
+        "tags": ["Emergency Contacts"],
+        "summary": "Daftar kontak darurat",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      },
+      "post": {
+        "tags": ["Emergency Contacts"],
+        "summary": "Tambah kontak darurat",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "phone"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "relationship": { "type": "string" },
+                  "is_primary": { "type": "boolean" },
+                  "notify_on_sos": { "type": "boolean" },
+                  "notify_on_need_help": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Dibuat" }
+        }
+      }
+    },
+    "/emergency-contacts/{id}": {
+      "put": {
+        "tags": ["Emergency Contacts"],
+        "summary": "Perbarui kontak darurat",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "relationship": { "type": "string" },
+                  "is_primary": { "type": "boolean" },
+                  "notify_on_sos": { "type": "boolean" },
+                  "notify_on_need_help": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Diperbarui" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Emergency Contacts"],
+        "summary": "Hapus kontak darurat",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Dihapus" },
+          "404": { "description": "Tidak ditemukan" }
+        }
+      }
+    }
+  }
+}
