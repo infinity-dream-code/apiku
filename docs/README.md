@@ -1,7 +1,10 @@
 # Dokumentasi SELAMET Backend
 
+**Mulai dari sini (overview proyek untuk manusia & AI):** [`../README.md`](../README.md)
+
 | Dokumen | Isi |
 |---------|-----|
+| [../README.md](../README.md) | Penjelasan proyek lengkap: tujuan, alur, endpoint, env, keamanan, invarians AI |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Arsitektur, alur BMKG, FCM, Fonnte, struktur folder |
 | [DATABASE.md](./DATABASE.md) | Skema tabel, relasi, indeks, fingerprint dedupe |
 | **[API.md](./API.md)** | **Dokumentasi endpoint REST untuk Flutter** (method, auth, validasi, contoh JSON) |
