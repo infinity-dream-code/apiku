@@ -60,6 +60,21 @@ return [
         'default_depth_km' => (float) env('DEMO_EARTHQUAKE_DEPTH_KM', 10),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | OTP WhatsApp (Fonnte)
+    |--------------------------------------------------------------------------
+    */
+    'otp' => [
+        'length' => (int) env('OTP_LENGTH', 6),
+        'expire_minutes' => (int) env('OTP_EXPIRE_MINUTES', 5),
+        'resend_cooldown_seconds' => (int) env('OTP_RESEND_COOLDOWN_SECONDS', 60),
+        'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),
+        'verification_token_minutes' => (int) env('OTP_VERIFICATION_TOKEN_MINUTES', 15),
+        'required_on_register' => (bool) env('OTP_REQUIRED_ON_REGISTER', true),
+        'required_on_emergency_contact' => (bool) env('OTP_REQUIRED_ON_EMERGENCY_CONTACT', true),
+    ],
+
 ];
 
 

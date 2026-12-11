@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
 use App\Http\Requests\Api\RegisterRequest;
 use App\Http\Resources\UserResource;
+use App\Models\OtpCode;
 use App\Models\User;
+use App\Services\Otp\OtpService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,11 +17,33 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public function __construct(
+        private readonly OtpService $otpService,
+    ) {
+    }
+
     public function register(RegisterRequest $request): JsonResponse
     {
+        $phone = $request->string('phone')->toString();
+
+        if ((bool) config('selamet.otp.required_on_register', true)) {
+            $ok = $this->otpService->consumeVerificationToken(
+                $phone,
+                OtpCode::PURPOSE_REGISTER,
+                $request->input('verification_token'),
+            );
+
+            if (! $ok) {
+                return ApiResponse::error(
+                    'Token OTP tidak valid atau sudah kadaluarsa. Verifikasi OTP ulang.',
+                    422
+                );
+            }
+        }
+
         $user = User::create([
             'name' => $request->string('name')->toString(),
-            'phone' => $request->string('phone')->toString(),
+            'phone' => $phone,
             'password' => $request->string('password')->toString(),
         ]);
 

@@ -23,6 +23,8 @@ class StoreEmergencyContactRequest extends ApiFormRequest
 
     public function rules(): array
     {
+        $otpRequired = (bool) config('selamet.otp.required_on_emergency_contact', true);
+
         return [
             'name' => ['required', 'string', 'max:100'],
             'phone' => array_merge(PhoneNumber::rules(), [
@@ -34,11 +36,14 @@ class StoreEmergencyContactRequest extends ApiFormRequest
             'is_primary' => ['sometimes', 'boolean'],
             'notify_on_sos' => ['sometimes', 'boolean'],
             'notify_on_need_help' => ['sometimes', 'boolean'],
+            'verification_token' => [$otpRequired ? 'required' : 'nullable', 'string', 'min:20', 'max:80'],
         ];
     }
 
     public function messages(): array
     {
-        return PhoneNumber::messages();
+        return array_merge(PhoneNumber::messages(), [
+            'verification_token.required' => 'Verifikasi OTP kontak darurat wajib sebelum disimpan.',
+        ]);
     }
 }

@@ -81,6 +81,43 @@ Laravel Sanctum. Setelah login/register, simpan `token` di secure storage Flutte
 
 ## 1. Auth
 
+Login/register memakai **nomor HP** (tanpa email). OTP dikirim via WhatsApp (Fonnte).
+
+### 1.0 OTP (WhatsApp)
+
+Alur Flutter:
+1. `POST /auth/otp/send` → kode masuk WA
+2. `POST /auth/otp/verify` → dapat `verification_token`
+3. Register / simpan kontak darurat dengan token itu
+
+#### Kirim OTP
+
+`POST /auth/otp/send`  
+Auth: tidak · throttle
+
+```json
+{
+  "phone": "085777433886",
+  "purpose": "register"
+}
+```
+
+`purpose`: `register` | `emergency_contact` | `login` (default `register`)
+
+#### Verifikasi OTP
+
+`POST /auth/otp/verify`
+
+```json
+{
+  "phone": "085777433886",
+  "code": "123456",
+  "purpose": "register"
+}
+```
+
+**Response 200:** `verification_token` (berlaku ~15 menit, sekali pakai).
+
 ### 1.1 Registrasi
 
 `POST /auth/register`  
@@ -93,7 +130,8 @@ Auth: tidak
   "name": "Budi Santoso",
   "phone": "081234567890",
   "password": "Password123!",
-  "password_confirmation": "Password123!"
+  "password_confirmation": "Password123!",
+  "verification_token": "dari_otp_verify"
 }
 ```
 
@@ -104,8 +142,7 @@ Auth: tidak
 | name | required, string, max:100 |
 | phone | required, angka saja, diawali `08`/`62`, panjang 10–18, unique:users |
 | password | required, min:8, confirmed |
-
-Login/register memakai **nomor HP** (tanpa email).
+| verification_token | required jika `OTP_REQUIRED_ON_REGISTER=true` |
 
 **Response 201**
 
@@ -773,6 +810,8 @@ Auth: Bearer
 `POST /emergency-contacts`  
 Auth: Bearer
 
+Jika `OTP_REQUIRED_ON_EMERGENCY_CONTACT=true`: OTP `purpose=emergency_contact` ke nomor kontak dulu, lalu isi `verification_token`.
+
 **Body**
 
 ```json
@@ -782,7 +821,8 @@ Auth: Bearer
   "relationship": "ibu",
   "is_primary": true,
   "notify_on_sos": true,
-  "notify_on_need_help": true
+  "notify_on_need_help": true,
+  "verification_token": "dari_otp_verify"
 }
 ```
 
@@ -796,6 +836,7 @@ Auth: Bearer
 | is_primary | boolean |
 | notify_on_sos | boolean |
 | notify_on_need_help | boolean |
+| verification_token | required jika OTP kontak wajib |
 
 Unique per user: `(user_id, phone)`.
 
@@ -859,6 +900,8 @@ Backend mengirim data message (bukan hanya notification) agar Flutter bisa handl
 | GET | `/safety-confirmations` | Ya |
 | GET | `/check-ins/pending` | Ya |
 | POST | `/check-ins/{id}/respond` | Ya |
+| POST | `/auth/otp/send` | Tidak |
+| POST | `/auth/otp/verify` | Tidak |
 | GET | `/demo/status` | Ya |
 | POST | `/demo/earthquakes` | Ya + rate limit |
 | POST | `/sos` | Ya + rate limit |

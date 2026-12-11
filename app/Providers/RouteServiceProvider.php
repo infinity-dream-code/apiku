@@ -53,6 +53,12 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->ip());
         });
 
+        RateLimiter::for('otp', function (Request $request) {
+            $phone = (string) $request->input('phone', '');
+
+            return Limit::perMinute(5)->by($phone !== '' ? $phone.'|'.$request->ip() : $request->ip());
+        });
+
         RateLimiter::for('sos', function (Request $request) {
             return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
         });

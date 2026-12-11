@@ -129,10 +129,10 @@
     }
   },
   "paths": {
-    "/auth/register": {
+    "/auth/otp/send": {
       "post": {
         "tags": ["Auth"],
-        "summary": "Registrasi pengguna",
+        "summary": "Kirim OTP via WhatsApp (Fonnte)",
         "security": [],
         "requestBody": {
           "required": true,
@@ -140,19 +140,92 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "phone", "password", "password_confirmation"],
+                "required": ["phone"],
+                "properties": {
+                  "phone": { "type": "string", "example": "085777433886" },
+                  "purpose": {
+                    "type": "string",
+                    "enum": ["register", "emergency_contact", "login"],
+                    "default": "register"
+                  }
+                }
+              },
+              "example": {
+                "phone": "085777433886",
+                "purpose": "register"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "OTP terkirim" },
+          "422": { "description": "Validasi / gagal kirim" },
+          "429": { "description": "Cooldownol cooldown / rate limit" }
+        }
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Verifikasi kode OTP",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["phone", "code"],
+                "properties": {
+                  "phone": { "type": "string" },
+                  "code": { "type": "string", "example": "123456" },
+                  "purpose": {
+                    "type": "string",
+                    "enum": ["register", "emergency_contact", "login"]
+                  }
+                }
+              },
+              "example": {
+                "phone": "085777433886",
+                "code": "123456",
+                "purpose": "register"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "OTP valid + verification_token" },
+          "422": { "description": "Kode salah / kadaluarsa" }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Registrasi pengguna",
+        "description": "Wajib verification_token dari POST /auth/otp/verify (purpose=register) jika OTP_REQUIRED_ON_REGISTER=true.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "phone", "password", "password_confirmation", "verification_token"],
                 "properties": {
                   "name": { "type": "string", "maxLength": 100 },
                   "phone": { "type": "string", "maxLength": 20 },
                   "password": { "type": "string", "minLength": 8 },
-                  "password_confirmation": { "type": "string" }
+                  "password_confirmation": { "type": "string" },
+                  "verification_token": { "type": "string", "description": "Dari /auth/otp/verify" }
                 }
               },
               "example": {
                 "name": "Budi Santoso",
                 "phone": "081234567890",
                 "password": "Password123!",
-                "password_confirmation": "Password123!"
+                "password_confirmation": "Password123!",
+                "verification_token": "abc..."
               }
             }
           }

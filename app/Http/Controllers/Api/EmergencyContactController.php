@@ -7,12 +7,19 @@ use App\Http\Requests\Api\StoreEmergencyContactRequest;
 use App\Http\Requests\Api\UpdateEmergencyContactRequest;
 use App\Http\Resources\EmergencyContactResource;
 use App\Models\EmergencyContact;
+use App\Models\OtpCode;
+use App\Services\Otp\OtpService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EmergencyContactController extends Controller
 {
+    public function __construct(
+        private readonly OtpService $otpService,
+    ) {
+    }
+
     public function index(Request $request): JsonResponse
     {
         $contacts = EmergencyContact::query()
@@ -26,10 +33,27 @@ class EmergencyContactController extends Controller
 
     public function store(StoreEmergencyContactRequest $request): JsonResponse
     {
+        $phone = $request->string('phone')->toString();
+
+        if ((bool) config('selamet.otp.required_on_emergency_contact', true)) {
+            $ok = $this->otpService->consumeVerificationToken(
+                $phone,
+                OtpCode::PURPOSE_EMERGENCY_CONTACT,
+                $request->input('verification_token'),
+            );
+
+            if (! $ok) {
+                return ApiResponse::error(
+                    'Token OTP kontak tidak valid atau kadaluarsa. Verifikasi OTP nomor kontak dulu.',
+                    422
+                );
+            }
+        }
+
         $contact = EmergencyContact::create([
             'user_id' => $request->user()->id,
             'name' => $request->string('name')->toString(),
-            'phone' => $request->string('phone')->toString(),
+            'phone' => $phone,
             'relationship' => $request->input('relationship'),
             'is_primary' => $request->boolean('is_primary'),
             'notify_on_sos' => $request->boolean('notify_on_sos', true),

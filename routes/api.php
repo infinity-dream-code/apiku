@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\EarthquakeController;
 use App\Http\Controllers\Api\EmergencyContactController;
 use App\Http\Controllers\Api\LocationController;
+use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\SafetyConfirmationController;
 use App\Http\Controllers\Api\SosReportController;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,11 @@ Route::prefix('v1')->group(function () {
     Route::get('docs/openapi.json', [ApiDocsController::class, 'openapi']);
 
     Route::prefix('auth')->group(function () {
+        Route::post('otp/send', [OtpController::class, 'send'])
+            ->middleware('throttle:otp');
+        Route::post('otp/verify', [OtpController::class, 'verify'])
+            ->middleware('throttle:otp');
+
         Route::post('register', [AuthController::class, 'register'])
             ->middleware('throttle:register');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
