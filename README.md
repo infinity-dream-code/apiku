@@ -13,6 +13,7 @@ Tujuan produk:
 4. Minta konfirmasi keselamatan: `AMAN` / `BUTUH_BANTUAN` / `BELUM_MERESPONS`.
 5. Jika butuh bantuan / SOS / tidak merespons terlalu lama → WhatsApp ke **kontak darurat** via **Fonnte**.
 6. Check-in harian wellness (YA/TIDAK) dengan eskalasi terpisah dari gempa.
+7. Auth pakai **nomor HP** + **OTP WhatsApp** (bukan email).
 
 **Disclaimer produk (wajib dihormati di copy & logika):**
 - `BELUM_MERESPONS` / tidak jawab check-in **bukan bukti kecelakaan**.
@@ -25,7 +26,7 @@ Tujuan produk:
 |------|--------|
 | Framework | Laravel **10** |
 | PHP | **^8.1** |
-| Auth | Laravel Sanctum (Bearer token) |
+| Auth | Laravel Sanctum (Bearer) + login/register **phone** + OTP Fonnte |
 | DB | MySQL (nama DB default: `selamet`) |
 | Queue | `database` (`QUEUE_CONNECTION=database`) |
 | HTTP client BMKG/Fonnte/FCM | Guzzle |
@@ -76,21 +77,43 @@ Definisi route: `routes/api.php`
 | Area | Method & path | Auth | Catatan |
 |------|----------------|------|---------|
 | Docs | `GET docs`, `GET docs/openapi.json` | Publik | |
-| Auth | `POST auth/register` | Publik | throttle `register` 5/menit/IP |
-| Auth | `POST auth/login` | Publik | throttle `login` 5/menit |
+| OTP | `POST auth/otp/send`, `POST auth/otp/verify` | Publik | throttle `otp`; WA Fonnte |
+| Auth | `POST auth/register` | Publik | phone+password; kirim OTP; **belum** kasih token jika OTP wajib |
+| Auth | `POST auth/login` | Publik | phone+password; tolak jika HP belum verified |
 | Auth | `GET auth/me`, `POST auth/logout` | Sanctum + active | |
 | Gempa | `GET earthquakes`, `latest`, `{id}` | Sanctum + active | Data BMKG (+ demo jika ada) |
 | Lokasi | `POST locations`, `GET locations/latest` | Sanctum + active | Update `users.last_known_*` |
 | Device | `POST/DELETE device-tokens` | Sanctum + active | Token FCM |
-| Kontak | CRUD `emergency-contacts` | Sanctum + active | Ownership `user_id` |
+| Kontak | CRUD `emergency-contacts` | Sanctum + active | Simpan kontak bisa wajib OTP (`purpose=emergency_contact`) |
 | Safety | `POST/GET safety-confirmations` | Sanctum + active | POST throttle `emergency_notify` |
 | SOS | `POST sos`, `GET sos`, `GET sos/{id}` | Sanctum + active | POST throttle `sos` 5/menit |
 | Check-in | `GET check-ins/pending`, `POST check-ins/{id}/respond` | Sanctum + active | respond throttle `emergency_notify` |
 | Demo | `GET demo/status`, `POST demo/earthquakes` | Sanctum + active | Default **OFF**; throttle `demo` 3/menit |
 
-Middleware `active` = `App\Http\Middleware\EnsureUserIsActive` (akun `is_active=false` → 403 + hapus token).
+Middleware `active` = `EnsureUserIsActive`: `is_active=false` atau (OTP wajib dan `phone_verified_at` null) → 403.
 
 ## 6. Alur bisnis utama (wajib dipahami AI)
+
+### 6.0 Auth HP + OTP (urutan benar)
+
+```
+1. POST /auth/register { name, phone, password }
+   → buat user (phone_verified_at = null)
+   → kirim OTP WA (purpose=register)
+   → response: token=null, otp_sent=true
+
+2. User masukkan 6 digit
+   POST /auth/otp/verify { phone, code, purpose=register }
+   → set phone_verified_at
+   → return access_token (+ data user)
+
+3. Baru boleh panggil API terautentikasi
+```
+
+- Resend: `POST /auth/otp/send` `{ phone, purpose=register }`
+- Validasi nomor: digit saja, awalan `08`/`62`, panjang 10–18 (`App\Support\PhoneNumber`)
+- Kontak darurat: isi nomor → OTP `emergency_contact` → verify → `POST /emergency-contacts` + `verification_token`
+- **Tidak retroaktif:** user baru **tidak** dapat notifikasi gempa yang sudah lewat; hanya event baru setelah daftar+lokasi (atau tombol demo)
 
 ### 6.1 Gempa live (BMKG)
 
@@ -169,19 +192,26 @@ Config: `config/selamet.php` → `check_in.*`
 ### Fonnte (WhatsApp)
 - Env: `FONNTE_TOKEN`.
 - Service: `FonnteService`; job: `SendFonnteMessageJob`.
-- Audit: tabel `emergency_notification_logs`.
-- Alasan (`reason`): `sos`, `need_help`, `no_response`, `check_in_not_safe`, `check_in_no_response`.
+- Dipakai untuk: SOS / need_help / no_response / check-in / **OTP**.
+- Teks WA template: `NotifyEmergencyContactsJob::buildMessage()`; OTP di `OtpService`.
+- Audit: tabel `emergency_notification_logs`; OTP di `otp_codes`.
+
+### BMKG feed URL (referensi)
+- `https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json`
+- `https://data.bmkg.go.id/DataMKG/TEWS/gempaterkini.json`
+- `https://data.bmkg.go.id/DataMKG/TEWS/gempadirasakan.json`
+- Config: `config/bmkg.php` (bukan InaTEWS — InaTEWS bukan API publik biasa)
 
 ## 8. Struktur folder penting
 
 ```
 app/
   Console/Commands/     # bmkg:poll, selamet:demo-earthquake, selamet:simulate-match
-  Http/Controllers/Api/
+  Http/Controllers/Api/ # termasuk OtpController
   Http/Requests/Api/    # semua extends ApiFormRequest
-  Http/Middleware/      # EnsureUserIsActive, Authenticate (no web redirect)
+  Http/Middleware/      # EnsureUserIsActive (+ cek phone verified), Authenticate
   Jobs/                 # BMKG, match, FCM, Fonnte, check-in, safety escalation
-  Models/
+  Models/               # termasuk OtpCode
   Services/
     Bmkg/
     Location/
@@ -190,19 +220,21 @@ app/
     Sos/
     CheckIn/
     Demo/
-  Support/ApiResponse.php
+    Otp/                # OtpService
+  Support/              # ApiResponse, PhoneNumber
 config/
   bmkg.php
-  selamet.php           # safety hours, check-in, demo, location_max_age
+  selamet.php           # safety, check-in, demo, location_max_age, otp
   sanctum.php           # expiration token (default 30 hari)
+  fonnte.php
 database/migrations/
 docs/
-  API.md                # kontrak Flutter
+  API.md
   ARCHITECTURE.md
   DATABASE.md
-  README.md             # indeks docs
+  README.md
 storage/api-docs/openapi.json
-tests/Feature/          # ApiSmoke, BMKG, Location, Safety/SOS, CheckIn, Demo
+tests/Feature/          # + OtpTest, Auth, BMKG, Location, Safety/SOS, CheckIn, Demo
 routes/api.php
 ```
 
@@ -234,32 +266,41 @@ Lihat `.env.example`. Yang paling sering relevan:
 
 | Key | Arti |
 |-----|------|
-| `QUEUE_CONNECTION=database` | WA/FCM butuh worker |
-| `FONNTE_TOKEN` | Kirim WhatsApp |
+| `QUEUE_CONNECTION=database` | WA/FCM/job butuh worker atau cron |
+| `FONNTE_TOKEN` | Kirim WhatsApp + OTP |
 | `FCM_ENABLED` / `FCM_*` | Push ke Android |
 | `SAFETY_NO_RESPONSE_HOURS` | Default 6 |
 | `LOCATION_MAX_AGE_HOURS` | Default 24; `0` = matikan filter |
 | `CHECK_IN_*` | Jadwal & eskalasi check-in |
-| `DEMO_MODE_ENABLED` | Default false |
+| `DEMO_MODE_ENABLED` | Default false; `true` hanya untuk tombol uji |
 | `SANCTUM_TOKEN_EXPIRATION` | Menit; default 43200 (30 hari) |
+| `OTP_REQUIRED_ON_REGISTER` | Default true — register → OTP → baru token |
+| `OTP_REQUIRED_ON_EMERGENCY_CONTACT` | Default true |
+| `OTP_LENGTH` / `OTP_EXPIRE_MINUTES` | Default 6 digit / 5 menit |
+| `OTP_RESEND_COOLDOWN_SECONDS` | Default 60 |
+
+Hosting shared: pakai **Cron Jobs** tiap menit (`schedule:run` + `queue:work --stop-when-empty`), jangan andalkan Terminal cPanel.
 
 ## 12. Keamanan & batasan (jangan dilanggar)
 
 1. **Ownership:** kontak, SOS, check-in, safety selalu filter `user_id` = auth user.
-2. **Demo** tidak boleh notify user lain; tidak boleh aktif di production.
-3. Endpoint yang memicu WA punya throttle (`sos`, `emergency_notify`).
-4. Register/login di-throttle.
+2. **Demo** tidak boleh notify user lain; di production selalu off.
+3. Endpoint yang memicu WA punya throttle (`sos`, `emergency_notify`, `otp`).
+4. Register/login/OTP di-throttle.
 5. Token Sanctum ber-expiry.
-6. User nonaktif tidak boleh pakai API (`middleware active`).
+6. User nonaktif / HP belum OTP → tidak boleh pakai API privat.
 7. Jangan log secret (token Fonnte/FCM) ke repo.
 8. Jangan ubah copy WA menjadi menuduh kecelakaan hanya karena tidak merespons.
-9. Swagger “Try it out” butuh lokasi + kontak darurat + `queue:work` agar WA benar-benar terkirim.
+9. Demo ≠ WA. WA dari SOS / BUTUH_BANTUAN / check-in TIDAK / timeout.
+10. Swagger uji WA butuh kontak darurat + cron/queue worker.
 
 ## 13. Status fitur
 
 | Fitur | Status |
 |-------|--------|
-| Auth Sanctum | ✅ |
+| Auth phone (tanpa email) + Sanctum | ✅ |
+| OTP WhatsApp register & kontak | ✅ |
+| Validasi format nomor HP | ✅ |
 | Poll BMKG + dedupe + match | ✅ |
 | Lokasi + filter lokasi basi | ✅ |
 | FCM pipeline kode | ✅ (credentials production ⏳) |
@@ -282,13 +323,14 @@ Lihat `.env.example`. Yang paling sering relevan:
 
 ## 15. Invarian singkat untuk AI coding agent
 
-- Ubah API → update `docs/API.md` **dan** `storage/api-docs/openapi.json`.
-- Job notifikasi async → uji dengan `queue:work`, jangan anggap HTTP 201 = Fonnte sukses.
+- Ubah API → update `docs/API.md` **dan** `storage/api-docs/openapi.json` (+ README bila alur berubah).
+- Job notifikasi async → uji dengan `queue:work`/cron, jangan anggap HTTP 201 = Fonnte sukses.
 - Gempa live vs demo: live = match semua dalam radius; demo = hanya pemanggil + `source_feed=demo`.
+- Auth: register dulu → OTP → baru `access_token` (bukan OTP sebelum form register).
 - FormRequest API baru → extends `ApiFormRequest`.
-- Jangan menambah broadcast gempa ke seluruh user.
+- Jangan menambah broadcast gempa ke seluruh user / match retroaktif ke user baru.
 - Prefer service di `app/Services/*` daripada logika gemuk di controller.
-- Test feature relevan ada di `tests/Feature/*`.
+- Test feature relevan ada di `tests/Feature/*` (termasuk `OtpTest`).
 
 ---
 
