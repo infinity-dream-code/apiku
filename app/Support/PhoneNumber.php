@@ -19,6 +19,27 @@ class PhoneNumber
     }
 
     /**
+     * Bentuk kanonik untuk dedupe (08…), supaya 628… dan 08… dianggap nomor sama.
+     */
+    public static function canonical(?string $phone): ?string
+    {
+        $digits = self::normalize($phone);
+        if ($digits === null) {
+            return null;
+        }
+
+        if (str_starts_with($digits, '62') && strlen($digits) >= 11) {
+            return '0'.substr($digits, 2);
+        }
+
+        if (str_starts_with($digits, '8') && ! str_starts_with($digits, '08')) {
+            return '0'.$digits;
+        }
+
+        return $digits;
+    }
+
+    /**
      * Format HP Indonesia: 08xxxxxxxx atau 62xxxxxxxx, panjang 10–18 digit.
      *
      * @return list<string>

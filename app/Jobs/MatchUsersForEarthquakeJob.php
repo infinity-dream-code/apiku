@@ -41,6 +41,17 @@ class MatchUsersForEarthquakeJob implements ShouldQueue
             return;
         }
 
+        $minMagnitude = (float) config('bmkg.alert.min_magnitude', 3.0);
+        if ((float) $event->magnitude < $minMagnitude) {
+            Log::channel('bmkg')->info('MatchUsers: dilewati (magnitudo di bawah ambang)', [
+                'earthquake_event_id' => $event->id,
+                'magnitude' => $event->magnitude,
+                'min_magnitude' => $minMagnitude,
+            ]);
+
+            return;
+        }
+
         $matches = $matcher->matchUsers($event);
 
         // Mode demo: batasi hanya ke user pemanggil (jangan broadcast ke user lain).

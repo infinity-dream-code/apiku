@@ -137,7 +137,8 @@ return [
     ],
 
     'alert' => [
-        'min_magnitude' => (float) env('BMKG_ALERT_MIN_MAGNITUDE', 0),
+        // Di bawah ini: simpan data OK, tapi jangan notifikasi individu/komunitas.
+        'min_magnitude' => (float) env('BMKG_ALERT_MIN_MAGNITUDE', 3.0),
         'notify_preliminary' => (bool) env('BMKG_ALERT_NOTIFY_PRELIMINARY', true),
         'notify_confirmed' => (bool) env('BMKG_ALERT_NOTIFY_CONFIRMED', true),
         'notify_uncertain' => (bool) env('BMKG_ALERT_NOTIFY_UNCERTAIN', false),

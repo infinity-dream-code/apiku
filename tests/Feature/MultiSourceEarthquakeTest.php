@@ -118,6 +118,40 @@ class MultiSourceEarthquakeTest extends TestCase
         $this->assertNotNull($event->notified_at);
     }
 
+    public function test_magnitude_below_three_is_stored_but_not_notified(): void
+    {
+        Http::fake([
+            'bmkg-content-inatews.storage.googleapis.com/lastQL.json' => Http::response([
+                'type' => 'FeatureCollection',
+                'features' => [[
+                    'type' => 'Feature',
+                    'properties' => [
+                        'id' => 'bmg-small',
+                        'time' => '2026-12-12 18:20:37.000000',
+                        'mag' => '2.8',
+                        'place' => 'Small quake',
+                        'fase' => '1',
+                        'status' => 'M',
+                        'depth' => '10',
+                    ],
+                    'geometry' => [
+                        'type' => 'Point',
+                        'coordinates' => ['126.81', '3.00', 1],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $result = app(EarthquakePollService::class)->poll(['lastql'], true);
+
+        $this->assertSame(1, $result['created']);
+        $this->assertSame([], $result['notify_ids']);
+        $this->assertDatabaseHas('earthquake_events', [
+            'magnitude' => 2.8,
+        ]);
+        $this->assertNull(EarthquakeEvent::query()->where('magnitude', 2.8)->value('notified_at'));
+    }
+
     public function test_one_failed_source_does_not_stop_others(): void
     {
         Http::fake([

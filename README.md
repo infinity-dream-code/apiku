@@ -127,6 +127,8 @@ Dua jalur di app: **Individu** (default) dan **Komunitas** (RT/desa/instansi).
    - NIK belum ada → `pending_approval` (belum akun); pengelola `approve` / `reject`
 4. Pantau gempa: `GET /communities/{id}/safety-board?earthquake_event_id=` → ringkasan AMAN / BUTUH_BANTUAN / BELUM_MERESPONS
 
+Notifikasi individu & komunitas hanya untuk gempa **M ≥ 3.0** (`BMKG_ALERT_MIN_MAGNITUDE`).
+
 ### 6.1 Gempa live (multi-sumber BMKG + InaTEWS)
 
 Sumber (independen, interval terpisah di `config/bmkg.php`):

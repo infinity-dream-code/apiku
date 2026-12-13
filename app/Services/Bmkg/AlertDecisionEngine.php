@@ -40,7 +40,7 @@ class AlertDecisionEngine
             ];
         }
 
-        $minMagnitude = (float) ($cfg['min_magnitude'] ?? 0);
+        $minMagnitude = (float) ($cfg['min_magnitude'] ?? 3.0);
         if ((float) $event->magnitude < $minMagnitude) {
             return [
                 'should_notify' => false,

@@ -669,6 +669,13 @@ Response berisi `code` (contoh `INA-2026-SUKAJADI-PASTEUR-RT05`).
 `GET /communities/{id}/safety-board?earthquake_event_id=`  
 Ringkasan + daftar warga (BUTUH_BANTUAN di atas). BELUM_MERESPONS ≠ bukti kecelakaan.
 
+### 5c.6 WA ke pengelola komunitas
+
+Saat warga SOS / BUTUH_BANTUAN / check-in TIDAK (dll.), sistem mengirim WA ke **kontak darurat** dan **pengelola (owner/admin) komunitas** tempat warga terdaftar.
+
+Jika nomor RT sudah sama dengan kontak darurat (08… / 62… dianggap sama), **hanya dikirim sekali**.  
+Saklar: `COMMUNITY_NOTIFY_MANAGERS_ON_ALERT` (default `true`).
+
 ---
 
 ## 5d. Mode demo (simulasi gempa dekat user)
