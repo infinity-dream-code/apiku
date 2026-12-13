@@ -14,6 +14,7 @@ class CheckIn extends Model
     public const STATUS_PENDING = 'PENDING';
     public const STATUS_YES = 'YA';
     public const STATUS_NO = 'TIDAK';
+    public const STATUS_SKIPPED = 'SKIPPED';
 
     protected $fillable = [
         'user_id',

@@ -65,6 +65,16 @@ return [
     | OTP WhatsApp (Fonnte)
     |--------------------------------------------------------------------------
     */
+    /*
+    |--------------------------------------------------------------------------
+    | Mode komunitas (RT / desa / instansi)
+    |--------------------------------------------------------------------------
+    */
+    'community' => [
+        'enabled' => (bool) env('COMMUNITY_MODE_ENABLED', true),
+        'code_prefix' => env('COMMUNITY_CODE_PREFIX', 'INA'),
+    ],
+
     'otp' => [
         'length' => (int) env('OTP_LENGTH', 6),
         'expire_minutes' => (int) env('OTP_EXPIRE_MINUTES', 5),

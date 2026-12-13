@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\RespondCheckInRequest;
+use App\Http\Requests\Api\UpdateCheckInSettingsRequest;
 use App\Models\CheckIn;
 use App\Services\CheckIn\CheckInService;
 use App\Support\ApiResponse;
@@ -15,6 +16,34 @@ class CheckInController extends Controller
     public function __construct(
         private readonly CheckInService $checkInService,
     ) {
+    }
+
+    public function settings(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return ApiResponse::success([
+            'enabled' => (bool) $user->check_in_enabled,
+            'global_enabled' => (bool) config('selamet.check_in.enabled', true),
+            'time' => (string) config('selamet.check_in.time', '08:00'),
+            'timezone' => (string) config('selamet.check_in.timezone', 'Asia/Jakarta'),
+            'question' => (string) config('selamet.check_in.question'),
+        ]);
+    }
+
+    public function updateSettings(UpdateCheckInSettingsRequest $request): JsonResponse
+    {
+        $user = $this->checkInService->setEnabled(
+            $request->user(),
+            (bool) $request->boolean('enabled')
+        );
+
+        return ApiResponse::success([
+            'enabled' => (bool) $user->check_in_enabled,
+            'global_enabled' => (bool) config('selamet.check_in.enabled', true),
+        ], $user->check_in_enabled
+            ? 'Check-in harian diaktifkan.'
+            : 'Check-in harian dinonaktifkan. Notifikasi absen harian tidak akan dikirim.');
     }
 
     public function pending(Request $request): JsonResponse

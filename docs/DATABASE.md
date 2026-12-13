@@ -11,10 +11,17 @@ users
   ├── device_tokens (user_id)
   ├── safety_confirmations (user_id, earthquake_event_id?)
   ├── sos_reports (user_id, earthquake_event_id?)
-  └── check_ins (user_id)               # check-in harian wellness
+  ├── check_ins (user_id)               # check-in harian wellness
+  └── community_memberships (user_id)
+
+communities
+  ├── community_roster_entries (nik warga)
+  ├── community_memberships
+  └── community_join_requests           # antrean ACC pengelola
 
 earthquake_events
   ├── earthquake_notifications (earthquake_event_id, user_id)
+  ├── earthquake_observations (multi-sumber BMKG)
   ├── safety_confirmations
   └── sos_reports
 ```
@@ -30,6 +37,7 @@ Perluasan dari migration Laravel default.
 | id | BIGINT PK | |
 | name | VARCHAR(100) | |
 | phone | VARCHAR(20) UNIQUE | login (tanpa email) |
+| nik | VARCHAR(16) NULL UNIQUE | untuk mode komunitas |
 | password | VARCHAR(255) | hashed |
 | remember_token | VARCHAR(100) NULL | |
 | last_known_latitude | DECIMAL(10,7) NULL | denormalisasi untuk matching cepat |
@@ -37,6 +45,8 @@ Perluasan dari migration Laravel default.
 | last_location_at | TIMESTAMP NULL | |
 | last_location_accuracy_m | DECIMAL(8,2) NULL | meter |
 | is_active | BOOLEAN DEFAULT true | |
+| check_in_enabled | BOOLEAN DEFAULT true | absen harian per user |
+| phone_verified_at | TIMESTAMP NULL | OTP register |
 | created_at / updated_at | TIMESTAMP | |
 
 Indeks: `(last_known_latitude, last_known_longitude)`, `last_location_at`.
@@ -90,27 +100,32 @@ Indeks: `(user_id, recorded_at)`.
 | felt | TEXT NULL | `Dirasakan` mentah |
 | shakemap_file | VARCHAR(255) NULL | nama file |
 | shakemap_url | VARCHAR(500) NULL | URL penuh static.bmkg.go.id |
-| source_feed | VARCHAR(30) | autogempa / gempaterkini / gempadirasakan |
-| raw_payload | JSON NULL | untuk audit |
+| source_feed | VARCHAR(30) | primary source key (multi-sumber) |
+| alert_status | VARCHAR(30) | preliminary / confirmed / updated / uncertain |
+| primary_source_key | VARCHAR(40) NULL | sumber parameter utama |
+| data_quality | VARCHAR(30) NULL | kualitas parameter terpilih |
+| official_event_ids | JSON NULL | ID resmi lintas sumber |
+| narrative | TEXT NULL | deskripsi/headline diseminasi |
+| parameter_variants | JSON NULL | variasi parameter per sumber |
+| is_stale | BOOLEAN | true jika seluruh API gagal / data lama |
+| notified_at | TIMESTAMP NULL | mencegah notifikasi ganda |
+| parameters_updated_at | TIMESTAMP NULL | pembaruan magnitudo/lokasi/dll |
+| raw_payload | JSON NULL | payload sumber primary (audit) |
 | first_seen_at | TIMESTAMP | pertama kali masuk sistem |
 | last_updated_at | TIMESTAMP | update info BMKG |
 | created_at / updated_at | TIMESTAMP | |
 
-Indeks: `bmkg_datetime`, `(latitude, longitude)`, `magnitude`.
+Indeks: `bmkg_datetime`, `(latitude, longitude)`, `magnitude`, `alert_status`.
 
-**Fingerprint** (karena BMKG tidak punya ID stabil):
+Observasi mentah per endpoint disimpan di `earthquake_observations` (raw_payload utuh). Rekonsiliasi mencocokkan official ID dulu, lalu spatiotemporal + toleransi magnitudo.
 
-```
-sha256(
-  DateTime + '|' +
-  round(lat, 2) + '|' +
-  round(lon, 2) + '|' +
-  magnitude + '|' +
-  depth_km
-)
-```
+### 4b. `earthquake_observations`
 
-Jika fingerprint sama → update `felt`, `potency`, `shakemap_*`, `raw_payload`, `last_updated_at`.
+Rekaman per sumber (InaTEWS / Open Data). Satu event boleh punya banyak observation; sumber tidak saling menimpa.
+
+### 4c. `earthquake_source_health`
+
+Status kesehatan tiap endpoint: last success/failure, latency, event count, duplicates, unmatched.
 
 ### 5. `earthquake_notifications`
 
@@ -165,7 +180,7 @@ Check-in harian wellness.
 | id | BIGINT PK | |
 | user_id | FK → users CASCADE | |
 | question | VARCHAR | contoh: Apakah kamu aman hari ini? |
-| status | VARCHAR(30) | `PENDING`, `YA`, `TIDAK` |
+| status | VARCHAR(30) | `PENDING`, `YA`, `TIDAK`, `SKIPPED` (user matikan check-in) |
 | sent_at | TIMESTAMP NULL | waktu notifikasi dikirim |
 | warned_at | TIMESTAMP NULL | pengingat setelah 36 jam |
 | responded_at | TIMESTAMP NULL | |
@@ -174,6 +189,32 @@ Check-in harian wellness.
 | created_at / updated_at | TIMESTAMP | |
 
 Constraint: UNIQUE `(user_id, check_in_date)`.
+
+### 6c. `communities` (mode komunitas)
+
+| Kolom | Tipe | Keterangan |
+|-------|------|------------|
+| id | BIGINT PK | |
+| code | VARCHAR(80) UNIQUE | mis. `INA-2026-SUKAJADI-PASTEUR-RT05` |
+| name | VARCHAR(150) | |
+| type | VARCHAR(30) | `rt`, `rw`, `desa`, `instansi`, `other` |
+| province / regency / district / village | VARCHAR NULL | wilayah |
+| rw / rt | VARCHAR NULL | |
+| address_text | VARCHAR NULL | |
+| owner_user_id | FK → users | pengelola |
+| is_active | BOOLEAN | |
+
+### 6d. `community_roster_entries`
+
+Daftar NIK yang diunggah pengelola (manual/CSV). Status: `listed` / `linked` / `removed`. UNIQUE `(community_id, nik)`.
+
+### 6e. `community_memberships`
+
+Anggota aktif. Role: `owner` / `admin` / `member`. Status: `active` / `pending` / `left` / `removed`.
+
+### 6f. `community_join_requests`
+
+Antrean jika NIK belum di roster. Status: `pending` / `approved` / `rejected`. Password disimpan hashed sampai di-ACC (lalu akun user dibuat).
 
 ### 7. `sos_reports`
 

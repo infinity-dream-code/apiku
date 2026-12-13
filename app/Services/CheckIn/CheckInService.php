@@ -29,6 +29,7 @@ class CheckInService
 
         User::query()
             ->where('is_active', true)
+            ->where('check_in_enabled', true)
             ->whereHas('deviceTokens', fn ($q) => $q->where('is_active', true))
             ->orderBy('id')
             ->chunkById(200, function ($users) use ($question, $date, &$created) {
@@ -108,12 +109,42 @@ class CheckInService
 
     public function pendingFor(User $user): ?CheckIn
     {
+        if (! $user->check_in_enabled) {
+            return null;
+        }
+
         return CheckIn::query()
             ->where('user_id', $user->id)
             ->where('status', CheckIn::STATUS_PENDING)
             ->orderByDesc('check_in_date')
             ->orderByDesc('id')
             ->first();
+    }
+
+    /**
+     * Aktif/nonaktif check-in harian per user.
+     * Saat dimatikan, pending yang ada ditandai SKIPPED agar tidak di-escalate.
+     */
+    public function setEnabled(User $user, bool $enabled): User
+    {
+        $user->forceFill(['check_in_enabled' => $enabled])->save();
+
+        if (! $enabled) {
+            $cancelled = CheckIn::query()
+                ->where('user_id', $user->id)
+                ->where('status', CheckIn::STATUS_PENDING)
+                ->update([
+                    'status' => CheckIn::STATUS_SKIPPED,
+                    'responded_at' => now(),
+                ]);
+
+            Log::channel('sos')->info('Check-in dinonaktifkan user', [
+                'user_id' => $user->id,
+                'pending_skipped' => $cancelled,
+            ]);
+        }
+
+        return $user->refresh();
     }
 
     public function processEscalations(): array
@@ -124,11 +155,12 @@ class CheckInService
         $warned = 0;
         $emergencies = 0;
 
-        // 1) Warning setelah 36 jam tanpa respons
+        // 1) Warning setelah 36 jam tanpa respons (hanya user yang masih aktifkan check-in)
         CheckIn::query()
             ->where('status', CheckIn::STATUS_PENDING)
             ->whereNull('warned_at')
             ->where('sent_at', '<=', now()->subHours($warningHours))
+            ->whereHas('user', fn ($q) => $q->where('check_in_enabled', true)->where('is_active', true))
             ->orderBy('id')
             ->limit(200)
             ->get()
@@ -144,6 +176,7 @@ class CheckInService
             ->whereNotNull('warned_at')
             ->whereNull('emergency_notified_at')
             ->where('warned_at', '<=', now()->subHours($emergencyHours))
+            ->whereHas('user', fn ($q) => $q->where('check_in_enabled', true)->where('is_active', true))
             ->orderBy('id')
             ->limit(200)
             ->get()

@@ -528,6 +528,26 @@ Alur jika belum dijawab:
 
 Tidak merespons **bukan** bukti kecelakaan. Bahasa WA ke keluarga dibuat sederhana (bukan istilah teknis).
 
+### 5b.0 Pengaturan check-in (per user)
+
+User bisa mematikan absen harian tanpa mematikan fitur global server.
+
+`GET /check-ins/settings`  
+`PUT /check-ins/settings`  
+Auth: Bearer
+
+**Body PUT**
+
+```json
+{ "enabled": false }
+```
+
+| Field | Aturan |
+|-------|--------|
+| enabled | required, boolean |
+
+Saat `enabled=false`: pending check-in ditandai `SKIPPED`, FCM/WA absen harian tidak dikirim lagi untuk user itu. Field juga ada di `GET /auth/me` → `check_in_enabled`.
+
 ### 5b.1 Check-in pending
 
 `GET /check-ins/pending`  
@@ -596,7 +616,62 @@ Payload FCM: `type=check_in_prompt` atau `check_in_warning`, berisi `check_in_id
 
 ---
 
-## 5c. Mode demo (simulasi gempa dekat user)
+## 5c. Mode komunitas (RT / desa / instansi)
+
+Pengelola (ketua RT dll.) membuat komunitas + roster NIK. Warga daftar dengan kode komunitas.
+
+### 5c.1 Buat komunitas (pengelola, auth)
+
+`POST /communities`
+
+```json
+{
+  "name": "RT 05 Melati",
+  "type": "rt",
+  "district": "Sukajadi",
+  "village": "Pasteur",
+  "rt": "05",
+  "rw": "02",
+  "roster": [
+    { "nik": "3201010101010001", "name": "Budi" }
+  ]
+}
+```
+
+Response berisi `code` (contoh `INA-2026-SUKAJADI-PASTEUR-RT05`).
+
+### 5c.2 Import roster
+
+`POST /communities/{id}/roster` — JSON `{ "roster": [{ "nik": "..." }] }` atau multipart `file`:
+
+- Format: **CSV, TXT, Excel (.xlsx/.xls), PDF**
+- Isi minimal: **NIK saja** (16 digit)
+- Header opsional / fleksibel: `nik`, `NIK KTP`, `Nomor Induk Kependudukan`, dll.
+- Tanpa header juga boleh (satu NIK per baris)
+- PDF: sistem mengekstrak pola 16 digit dari teks
+
+### 5c.3 Warga: preview + register (publik)
+
+`POST /communities/preview-join` `{ "code", "nik" }` → `nik_listed` true/false  
+
+`POST /communities/register` `{ code, nik, name, phone, password, password_confirmation }`  
+- listed → 201 + OTP/token  
+- tidak listed → 202 `pending_approval` (belum bisa login)
+
+### 5c.4 Approve / reject
+
+`GET /communities/{id}/join-requests`  
+`POST /communities/{id}/join-requests/{requestId}/approve`  
+`POST /communities/{id}/join-requests/{requestId}/reject` `{ "reason"? }`
+
+### 5c.5 Papan pantauan gempa
+
+`GET /communities/{id}/safety-board?earthquake_event_id=`  
+Ringkasan + daftar warga (BUTUH_BANTUAN di atas). BELUM_MERESPONS ≠ bukti kecelakaan.
+
+---
+
+## 5d. Mode demo (simulasi gempa dekat user)
 
 Untuk uji alur notifikasi / safety / SOS tanpa harus berada di lokasi gempa BMKG sungguhan.
 
@@ -899,12 +974,23 @@ Backend mengirim data message (bukan hanya notification) agar Flutter bisa handl
 | GET | `/earthquakes/latest` | Ya |
 | GET | `/earthquakes` | Ya |
 | GET | `/earthquakes/{id}` | Ya |
+| GET | `/monitoring/earthquake-sources` | Ya |
 | POST | `/device-tokens` | Ya |
 | DELETE | `/device-tokens` | Ya |
 | POST | `/safety-confirmations` | Ya |
 | GET | `/safety-confirmations` | Ya |
+| GET | `/check-ins/settings` | Ya |
+| PUT | `/check-ins/settings` | Ya |
 | GET | `/check-ins/pending` | Ya |
 | POST | `/check-ins/{id}/respond` | Ya |
+| POST | `/communities` | Ya |
+| GET | `/communities/mine` | Ya |
+| POST | `/communities/preview-join` | Tidak |
+| POST | `/communities/register` | Tidak |
+| GET/POST | `/communities/{id}/roster` | Ya (pengelola) |
+| GET | `/communities/{id}/join-requests` | Ya (pengelola) |
+| POST | `/communities/{id}/join-requests/{id}/approve\|reject` | Ya (pengelola) |
+| GET | `/communities/{id}/safety-board` | Ya (pengelola) |
 | POST | `/auth/otp/send` | Tidak |
 | POST | `/auth/otp/verify` | Tidak |
 | GET | `/demo/status` | Ya |

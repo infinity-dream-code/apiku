@@ -16,7 +16,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // Interval efektif: setiap menit (default BMKG_POLL_INTERVAL_SECONDS=60).
+        // Scheduler tiap menit; interval aktual per sumber di config bmkg.sources.*.poll_interval_seconds.
         // withoutOverlapping mencegah poll bertumpuk jika job sebelumnya masih berjalan.
         $schedule->job(new FetchBmkgEarthquakesJob)
             ->everyMinute()

@@ -3,7 +3,7 @@
   "info": {
     "title": "SELAMET API",
     "description": "Backend REST API untuk aplikasi Android SELAMET (Flutter).\n\nEnvelope response:\n- sukses: `{ success, message, data }`\n- error: `{ success, message, errors? }`\n\nSumber data gempa: BMKG. Attribution wajib dicantumkan di aplikasi.",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "contact": {
       "name": "SELAMET Backend"
     }
@@ -21,6 +21,7 @@
     { "name": "Device Tokens" },
     { "name": "Safety" },
     { "name": "Check-ins" },
+    { "name": "Communities" },
     { "name": "Demo" },
     { "name": "SOS" },
     { "name": "Emergency Contacts" }
@@ -68,6 +69,7 @@
           "last_location_at": { "type": "string", "format": "date-time", "nullable": true },
           "last_location_accuracy_m": { "type": "number", "nullable": true },
           "is_active": { "type": "boolean" },
+          "check_in_enabled": { "type": "boolean" },
           "created_at": { "type": "string", "format": "date-time" }
         }
       },
@@ -444,11 +446,47 @@
         }
       }
     },
+    "/check-ins/settings": {
+      "get": {
+        "tags": ["Check-ins"],
+        "summary": "Status pengaturan check-in harian user",
+        "security": [{ "sanctum": [] }],
+        "responses": {
+          "200": {
+            "description": "enabled (per user) + global_enabled + jadwal"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Check-ins"],
+        "summary": "Aktif/nonaktif check-in harian untuk akun ini",
+        "description": "Saat dimatikan, pending ditandai SKIPPED dan absen harian tidak dikirim lagi ke user ini.",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["enabled"],
+                "properties": {
+                  "enabled": { "type": "boolean" }
+                }
+              },
+              "example": { "enabled": false }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Pengaturan tersimpan" }
+        }
+      }
+    },
     "/check-ins/pending": {
       "get": {
         "tags": ["Check-ins"],
         "summary": "Ambil check-in harian yang belum dijawab",
-        "description": "Check-in dikirim tiap pagi (default 08:00 WIB). Jika belum dijawab 36 jam → pengingat FCM. 6 jam setelah pengingat masih kosong → WA kontak darurat. Jawab TIDAK → langsung WA kontak darurat. Tidak merespons bukan bukti kecelakaan.",
+        "description": "Check-in dikirim tiap pagi (default 08:00 WIB). Jika belum dijawab 36 jam → pengingat FCM. 6 jam setelah pengingat masih kosong → WA kontak darurat. Jawab TIDAK → langsung WA kontak darurat. Tidak merespons bukan bukti kecelakaan. User dapat mematikan via PUT /check-ins/settings.",
         "security": [{ "sanctum": [] }],
         "responses": {
           "200": {
@@ -495,6 +533,217 @@
           "200": { "description": "Tersimpan" },
           "404": { "description": "Check-in tidak ditemukan" }
         }
+      }
+    },
+    "/communities": {
+      "post": {
+        "tags": ["Communities"],
+        "summary": "Buat komunitas (pengelola)",
+        "description": "Membuat komunitas RT/desa/instansi dan menghasilkan kode undangan (INA-YEAR-...). Opsional sertakan roster NIK awal.",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "district", "village"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "type": { "type": "string", "enum": ["rt", "rw", "desa", "instansi", "other"] },
+                  "district": { "type": "string" },
+                  "village": { "type": "string" },
+                  "rt": { "type": "string" },
+                  "rw": { "type": "string" },
+                  "roster": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "nik": { "type": "string", "minLength": 16, "maxLength": 16 },
+                        "name": { "type": "string" },
+                        "phone": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Komunitas dibuat + code" }
+        }
+      }
+    },
+    "/communities/mine": {
+      "get": {
+        "tags": ["Communities"],
+        "summary": "Daftar komunitas milik / diikuti user",
+        "security": [{ "sanctum": [] }],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/communities/preview-join": {
+      "post": {
+        "tags": ["Communities"],
+        "summary": "Cek kode + NIK sebelum daftar (publik)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code", "nik"],
+                "properties": {
+                  "code": { "type": "string" },
+                  "nik": { "type": "string", "minLength": 16, "maxLength": 16 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "nik_listed true/false + info komunitas" }
+        }
+      }
+    },
+    "/communities/register": {
+      "post": {
+        "tags": ["Communities"],
+        "summary": "Registrasi warga lewat kode komunitas (publik)",
+        "description": "NIK di roster → registered. NIK belum ada → pending_approval (belum bisa login sampai di-ACC pengelola).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code", "nik", "name", "phone", "password", "password_confirmation"],
+                "properties": {
+                  "code": { "type": "string" },
+                  "nik": { "type": "string" },
+                  "name": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "password": { "type": "string" },
+                  "password_confirmation": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Registered" },
+          "202": { "description": "Pending approval" }
+        }
+      }
+    },
+    "/communities/{id}/roster": {
+      "get": {
+        "tags": ["Communities"],
+        "summary": "Lihat roster NIK (pengelola)",
+        "security": [{ "sanctum": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "OK" } }
+      },
+      "post": {
+        "tags": ["Communities"],
+        "summary": "Import roster JSON / CSV / Excel / PDF (pengelola)",
+        "description": "NIK saja cukup. Header opsional (nik, Nomor Induk Kependudukan, dll). PDF mengekstrak pola 16 digit.",
+        "security": [{ "sanctum": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "roster": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["nik"],
+                      "properties": {
+                        "nik": { "type": "string" },
+                        "name": { "type": "string" },
+                        "phone": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "CSV/TXT/XLSX/XLS/PDF"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "added/skipped/errors/parsed" } }
+      }
+    },
+    "/communities/{id}/join-requests": {
+      "get": {
+        "tags": ["Communities"],
+        "summary": "Antrean join pending (pengelola)",
+        "security": [{ "sanctum": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/communities/{id}/join-requests/{requestId}/approve": {
+      "post": {
+        "tags": ["Communities"],
+        "summary": "ACC pengajuan warga",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "requestId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "User dibuat; warga verifikasi OTP lalu login" } }
+      }
+    },
+    "/communities/{id}/join-requests/{requestId}/reject": {
+      "post": {
+        "tags": ["Communities"],
+        "summary": "Tolak pengajuan warga",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "requestId", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "reason": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Ditolak" } }
+      }
+    },
+    "/communities/{id}/safety-board": {
+      "get": {
+        "tags": ["Communities"],
+        "summary": "Pantau status keselamatan warga saat gempa",
+        "description": "Ringkasan AMAN / BUTUH_BANTUAN / BELUM_MERESPONS. BELUM_MERESPONS bukan bukti kecelakaan.",
+        "security": [{ "sanctum": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "earthquake_event_id", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "summary + members" } }
       }
     },
     "/demo/status": {

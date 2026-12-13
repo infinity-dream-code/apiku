@@ -23,12 +23,13 @@ class FetchBmkgEarthquakesJob implements ShouldQueue
      */
     public function __construct(
         public readonly ?array $feeds = null,
+        public readonly bool $force = false,
     ) {
     }
 
     public function handle(EarthquakePollService $pollService): void
     {
-        $result = $pollService->poll($this->feeds);
+        $result = $pollService->poll($this->feeds, $this->force);
 
         Log::channel('bmkg')->info('FetchBmkgEarthquakesJob selesai', $result);
 

@@ -140,4 +140,53 @@ class CheckInTest extends TestCase
             return $job->reason === 'check_in_no_response';
         });
     }
+
+    public function test_user_can_disable_daily_check_in(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create(['is_active' => true, 'check_in_enabled' => true]);
+        DeviceToken::create([
+            'user_id' => $user->id,
+            'token' => 'token-checkin-off',
+            'platform' => 'android',
+            'is_active' => true,
+        ]);
+
+        $pending = CheckIn::create([
+            'user_id' => $user->id,
+            'question' => 'Apakah kamu aman hari ini?',
+            'status' => CheckIn::STATUS_PENDING,
+            'check_in_date' => now()->toDateString(),
+            'sent_at' => now(),
+        ]);
+
+        $token = $user->createToken('t')->plainTextToken;
+
+        $this->putJson('/api/v1/check-ins/settings', [
+            'enabled' => false,
+        ], [
+            'Authorization' => 'Bearer '.$token,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.enabled', false);
+
+        $this->assertFalse($user->fresh()->check_in_enabled);
+        $this->assertSame(CheckIn::STATUS_SKIPPED, $pending->fresh()->status);
+
+        $created = app(CheckInService::class)->createDailyForActiveUsers();
+        $this->assertSame(0, $created);
+
+        $this->getJson('/api/v1/check-ins/pending', [
+            'Authorization' => 'Bearer '.$token,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data', null);
+
+        $this->getJson('/api/v1/auth/me', [
+            'Authorization' => 'Bearer '.$token,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.check_in_enabled', false);
+    }
 }

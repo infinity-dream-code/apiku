@@ -4,24 +4,20 @@ namespace App\Services\Location;
 
 class Haversine
 {
-    private const EARTH_RADIUS_KM = 6371.0;
-
     public static function distanceKm(
-        float $latFrom,
-        float $lonFrom,
-        float $latTo,
-        float $lonTo
+        float $lat1,
+        float $lon1,
+        float $lat2,
+        float $lon2
     ): float {
-        $latFromRad = deg2rad($latFrom);
-        $latToRad = deg2rad($latTo);
-        $deltaLat = deg2rad($latTo - $latFrom);
-        $deltaLon = deg2rad($lonTo - $lonFrom);
+        $earthRadius = 6371.0;
 
-        $a = sin($deltaLat / 2) ** 2
-            + cos($latFromRad) * cos($latToRad) * sin($deltaLon / 2) ** 2;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
 
-        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
 
-        return round(self::EARTH_RADIUS_KM * $c, 2);
+        return 2 * $earthRadius * asin(min(1, sqrt($a)));
     }
 }

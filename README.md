@@ -87,7 +87,8 @@ Definisi route: `routes/api.php`
 | Kontak | CRUD `emergency-contacts` | Sanctum + active | Simpan kontak bisa wajib OTP (`purpose=emergency_contact`) |
 | Safety | `POST/GET safety-confirmations` | Sanctum + active | POST throttle `emergency_notify` |
 | SOS | `POST sos`, `GET sos`, `GET sos/{id}` | Sanctum + active | POST throttle `sos` 5/menit |
-| Check-in | `GET check-ins/pending`, `POST check-ins/{id}/respond` | Sanctum + active | respond throttle `emergency_notify` |
+| Check-in | `GET/PUT check-ins/settings`, `GET check-ins/pending`, `POST check-ins/{id}/respond` | Sanctum + active | respond throttle `emergency_notify`; user bisa matikan per akun |
+| Komunitas | `POST communities`, roster, join-requests, `safety-board`; publik: `preview-join`, `register` | Campuran | Mode RT/desa/instansi; pantau warga saat gempa |
 | Demo | `GET demo/status`, `POST demo/earthquakes` | Sanctum + active | Default **OFF**; throttle `demo` 3/menit |
 
 Middleware `active` = `EnsureUserIsActive`: `is_active=false` atau (OTP wajib dan `phone_verified_at` null) → 403.
@@ -115,18 +116,37 @@ Middleware `active` = `EnsureUserIsActive`: `is_active=false` atau (OTP wajib da
 - Kontak darurat: isi nomor → OTP `emergency_contact` → verify → `POST /emergency-contacts` + `verification_token`
 - **Tidak retroaktif:** user baru **tidak** dapat notifikasi gempa yang sudah lewat; hanya event baru setelah daftar+lokasi (atau tombol demo)
 
-### 6.1 Gempa live (BMKG)
+### 6.0b Mode komunitas
+
+Dua jalur di app: **Individu** (default) dan **Komunitas** (RT/desa/instansi).
+
+1. Pengelola login → `POST /communities` (kecamatan, desa, RT) → dapat `code` mis. `INA-2026-SUKAJADI-PASTEUR-RT05`
+2. Import warga: `POST /communities/{id}/roster` JSON `roster[]` atau file **CSV/TXT/Excel/PDF** (cukup kolom/daftar NIK; header opsional: `nik`, `Nomor Induk Kependudukan`, dll.)
+3. Warga: `POST /communities/preview-join` `{code,nik}` lalu `POST /communities/register`
+   - NIK ada di roster → registrasi + OTP/login
+   - NIK belum ada → `pending_approval` (belum akun); pengelola `approve` / `reject`
+4. Pantau gempa: `GET /communities/{id}/safety-board?earthquake_event_id=` → ringkasan AMAN / BUTUH_BANTUAN / BELUM_MERESPONS
+
+### 6.1 Gempa live (multi-sumber BMKG + InaTEWS)
+
+Sumber (independen, interval terpisah di `config/bmkg.php`):
+- InaTEWS: `lastql` (deteksi awal), `datagempa` (diseminasi/tsunami), `gempaql` (riwayat)
+- Open Data: `autogempa`, `gempaterkini`, `gempadirasakan`
 
 ```
 schedule everyMinute
   → FetchBmkgEarthquakesJob
-  → EarthquakePollService (autogempa / gempaterkini / gempadirasakan)
-  → BmkgEarthquakeNormalizer → fingerprint dedupe
-  → EarthquakeIngestService → earthquake_events
-  → MatchUsersForEarthquakeJob (SEMUA user dalam radius + lokasi tidak basi)
+  → EarthquakePollService (skip sumber jika interval belum lewat)
+  → SourceNormalizer → earthquake_observations (+ raw_payload)
+  → EventReconciliationService (official ID → spatiotemporal + toleransi)
+  → AlertDecisionEngine (no double-notify; update parameter ≠ alarm baru)
+  → MatchUsersForEarthquakeJob (user dalam radius + lokasi tidak basi)
   → SafetyConfirmationService.ensurePending (BELUM_MERESPONS)
   → EarthquakeNotificationService + SendEarthquakeFcmNotificationJob
 ```
+
+Monitoring internal: `GET /api/v1/monitoring/earthquake-sources`  
+Disclaimer: Selamet **bukan** pengganti peringatan resmi BMKG.
 
 File kunci:
 - `app/Services/Bmkg/*`

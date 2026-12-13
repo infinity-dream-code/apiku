@@ -21,6 +21,7 @@ class UserFactory extends Factory
             'password' => 'password',
             'phone_verified_at' => now(),
             'is_active' => true,
+            'check_in_enabled' => true,
             'remember_token' => Str::random(10),
         ];
     }

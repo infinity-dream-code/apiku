@@ -16,6 +16,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'phone' => $this->phone,
+            'nik' => $this->nik,
             'phone_verified_at' => optional($this->phone_verified_at)?->toIso8601String(),
             'phone_verified' => $this->phone_verified_at !== null,
             'last_known_latitude' => $this->last_known_latitude,
@@ -23,6 +24,7 @@ class UserResource extends JsonResource
             'last_location_at' => optional($this->last_location_at)?->toIso8601String(),
             'last_location_accuracy_m' => $this->last_location_accuracy_m,
             'is_active' => $this->is_active,
+            'check_in_enabled' => (bool) $this->check_in_enabled,
             'created_at' => optional($this->created_at)?->toIso8601String(),
         ];
     }

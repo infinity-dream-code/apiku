@@ -124,9 +124,12 @@ class EarthquakeIngestService
     private function preferRicherFeed(string $current, string $incoming): string
     {
         $priority = [
-            'autogempa' => 1,
-            'gempaterkini' => 2,
-            'gempadirasakan' => 3,
+            'gempaql' => 1,
+            'lastql' => 2,
+            'gempaterkini' => 3,
+            'autogempa' => 4,
+            'gempadirasakan' => 5,
+            'datagempa' => 6,
         ];
 
         $currentRank = $priority[$current] ?? 0;

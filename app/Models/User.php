@@ -14,11 +14,13 @@ class User extends Authenticatable
 
     protected $attributes = [
         'is_active' => true,
+        'check_in_enabled' => true,
     ];
 
     protected $fillable = [
         'name',
         'phone',
+        'nik',
         'password',
         'phone_verified_at',
         'last_known_latitude',
@@ -26,6 +28,7 @@ class User extends Authenticatable
         'last_location_at',
         'last_location_accuracy_m',
         'is_active',
+        'check_in_enabled',
     ];
 
     protected $hidden = [
@@ -40,6 +43,7 @@ class User extends Authenticatable
         'last_known_longitude' => 'float',
         'last_location_accuracy_m' => 'float',
         'is_active' => 'boolean',
+        'check_in_enabled' => 'boolean',
         'password' => 'hashed',
     ];
 
@@ -81,5 +85,15 @@ class User extends Authenticatable
     public function checkIns(): HasMany
     {
         return $this->hasMany(CheckIn::class);
+    }
+
+    public function communityMemberships(): HasMany
+    {
+        return $this->hasMany(CommunityMembership::class);
+    }
+
+    public function ownedCommunities(): HasMany
+    {
+        return $this->hasMany(Community::class, 'owner_user_id');
     }
 }

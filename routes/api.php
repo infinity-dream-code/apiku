@@ -3,9 +3,11 @@
 use App\Http\Controllers\Api\ApiDocsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckInController;
+use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\DemoEarthquakeController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\EarthquakeController;
+use App\Http\Controllers\Api\EarthquakeMonitoringController;
 use App\Http\Controllers\Api\EmergencyContactController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\OtpController;
@@ -33,11 +35,18 @@ Route::prefix('v1')->group(function () {
         });
     });
 
+    // Mode komunitas: daftar warga via kode (publik)
+    Route::post('communities/preview-join', [CommunityController::class, 'previewJoin'])
+        ->middleware('throttle:register');
+    Route::post('communities/register', [CommunityController::class, 'registerMember'])
+        ->middleware('throttle:register');
+
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('earthquakes/latest', [EarthquakeController::class, 'latest']);
         Route::get('earthquakes', [EarthquakeController::class, 'index']);
         Route::get('earthquakes/{id}', [EarthquakeController::class, 'show'])
             ->whereNumber('id');
+        Route::get('monitoring/earthquake-sources', [EarthquakeMonitoringController::class, 'sources']);
 
         Route::post('locations', [LocationController::class, 'store']);
         Route::get('locations/latest', [LocationController::class, 'latest']);
@@ -60,10 +69,27 @@ Route::prefix('v1')->group(function () {
         Route::get('sos', [SosReportController::class, 'index']);
         Route::get('sos/{id}', [SosReportController::class, 'show'])->whereNumber('id');
 
+        Route::get('check-ins/settings', [CheckInController::class, 'settings']);
+        Route::put('check-ins/settings', [CheckInController::class, 'updateSettings']);
         Route::get('check-ins/pending', [CheckInController::class, 'pending']);
         Route::post('check-ins/{id}/respond', [CheckInController::class, 'respond'])
             ->whereNumber('id')
             ->middleware('throttle:emergency_notify');
+
+        Route::get('communities/mine', [CommunityController::class, 'mine']);
+        Route::post('communities', [CommunityController::class, 'store']);
+        Route::get('communities/{id}', [CommunityController::class, 'show'])->whereNumber('id');
+        Route::get('communities/{id}/roster', [CommunityController::class, 'roster'])->whereNumber('id');
+        Route::post('communities/{id}/roster', [CommunityController::class, 'importRoster'])->whereNumber('id');
+        Route::get('communities/{id}/join-requests', [CommunityController::class, 'joinRequests'])->whereNumber('id');
+        Route::post('communities/{id}/join-requests/{requestId}/approve', [CommunityController::class, 'approveJoin'])
+            ->whereNumber('id')
+            ->whereNumber('requestId');
+        Route::post('communities/{id}/join-requests/{requestId}/reject', [CommunityController::class, 'rejectJoin'])
+            ->whereNumber('id')
+            ->whereNumber('requestId');
+        Route::get('communities/{id}/safety-board', [CommunityController::class, 'safetyBoard'])
+            ->whereNumber('id');
 
         // Demo: default OFF, off di production, hanya notify pemanggil.
         Route::get('demo/status', [DemoEarthquakeController::class, 'status']);
