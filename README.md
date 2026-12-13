@@ -80,7 +80,7 @@ Definisi route: `routes/api.php`
 | OTP | `POST auth/otp/send`, `POST auth/otp/verify` | Publik | throttle `otp`; WA Fonnte |
 | Auth | `POST auth/register` | Publik | phone+password; kirim OTP; **belum** kasih token jika OTP wajib |
 | Auth | `POST auth/login` | Publik | phone+password; tolak jika HP belum verified |
-| Auth | `GET auth/me`, `POST auth/logout` | Sanctum + active | |
+| Auth | `GET auth/me`, `POST auth/logout`, `PUT auth/password` | Sanctum + active | ganti password: current + new confirmed; token lain dicabut |
 | Gempa | `GET earthquakes`, `latest`, `{id}` | Sanctum + active | Data BMKG (+ demo jika ada) |
 | Lokasi | `POST locations`, `GET locations/latest` | Sanctum + active | Update `users.last_known_*` |
 | Device | `POST/DELETE device-tokens` | Sanctum + active | Token FCM |

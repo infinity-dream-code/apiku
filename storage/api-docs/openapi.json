@@ -298,6 +298,39 @@
         }
       }
     },
+    "/auth/password": {
+      "put": {
+        "tags": ["Auth"],
+        "summary": "Ganti password",
+        "description": "Wajib password lama. Password baru min 8 karakter + confirmation. Token perangkat lain dicabut; token saat ini tetap aktif.",
+        "security": [{ "sanctum": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["current_password", "password", "password_confirmation"],
+                "properties": {
+                  "current_password": { "type": "string" },
+                  "password": { "type": "string", "minLength": 8 },
+                  "password_confirmation": { "type": "string" }
+                }
+              },
+              "example": {
+                "current_password": "passwordlama",
+                "password": "passwordbaru123",
+                "password_confirmation": "passwordbaru123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Password diubah" },
+          "422": { "description": "Password lama salah / validasi gagal" }
+        }
+      }
+    },
     "/locations": {
       "post": {
         "tags": ["Locations"],

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\ChangePasswordRequest;
 use App\Http\Requests\Api\LoginRequest;
 use App\Http\Requests\Api\RegisterRequest;
 use App\Http\Resources\UserResource;
@@ -116,5 +117,28 @@ class AuthController extends Controller
         }
 
         return ApiResponse::success(null, 'Logout berhasil');
+    }
+
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! Hash::check($request->string('current_password')->toString(), $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Password saat ini salah.'],
+            ]);
+        }
+
+        $user->forceFill([
+            'password' => $request->string('password')->toString(),
+        ])->save();
+
+        // Cabut sesi lain; token request ini tetap aktif.
+        $currentId = $user->currentAccessToken()?->id;
+        $user->tokens()
+            ->when($currentId !== null, fn ($q) => $q->where('id', '!=', $currentId))
+            ->delete();
+
+        return ApiResponse::success(null, 'Password berhasil diubah.');
     }
 }

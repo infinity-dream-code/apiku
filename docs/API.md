@@ -236,6 +236,32 @@ Auth: Bearer
 }
 ```
 
+### 1.5 Ganti password
+
+`PUT /auth/password`  
+Auth: Bearer
+
+**Body**
+
+```json
+{
+  "current_password": "passwordlama",
+  "password": "passwordbaru123",
+  "password_confirmation": "passwordbaru123"
+}
+```
+
+| Field | Aturan |
+|-------|--------|
+| current_password | required |
+| password | required, min 8, confirmed, berbeda dari current |
+| password_confirmation | required |
+
+Token perangkat lain dicabut; token yang dipakai request ini tetap aktif.
+
+**Response 200** — `"Password berhasil diubah."`  
+**422** — password lama salah / validasi gagal.
+
 ---
 
 ## 2. Lokasi pengguna
@@ -976,6 +1002,7 @@ Backend mengirim data message (bukan hanya notification) agar Flutter bisa handl
 | POST | `/auth/login` | Tidak |
 | GET | `/auth/me` | Ya |
 | POST | `/auth/logout` | Ya |
+| PUT | `/auth/password` | Ya |
 | POST | `/locations` | Ya |
 | GET | `/locations/latest` | Ya |
 | GET | `/earthquakes/latest` | Ya |
