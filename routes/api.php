@@ -79,6 +79,7 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:emergency_notify');
 
         Route::get('communities/mine', [CommunityController::class, 'mine']);
+        Route::post('communities/join', [CommunityController::class, 'join']);
         Route::post('communities', [CommunityController::class, 'store']);
         Route::get('communities/{id}', [CommunityController::class, 'show'])->whereNumber('id');
         Route::get('communities/{id}/roster', [CommunityController::class, 'roster'])->whereNumber('id');

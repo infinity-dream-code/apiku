@@ -17,6 +17,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class CommunityService
@@ -249,9 +250,105 @@ class CommunityService
     }
 
     /**
-     * @param  array{name: string, password: string}  $data
-     * @return array{status: string, user: User, community: Community, otp: mixed}
+     * User yang sudah login bergabung ke komunitas (tanpa buat akun baru).
+     *
+     * @return array{status: string, community: Community, join_request?: CommunityJoinRequest, message_detail?: string}
      */
+    public function joinAuthenticated(User $user, string $code, string $nik): array
+    {
+        $preview = $this->previewJoin($code, $nik);
+        $community = $preview['community'];
+        $nik = Nik::normalize($nik) ?? '';
+
+        if ($nik === '') {
+            throw new RuntimeException('NIK tidak valid.');
+        }
+
+        $already = CommunityMembership::query()
+            ->where('community_id', $community->id)
+            ->where('user_id', $user->id)
+            ->where('status', CommunityMembership::STATUS_ACTIVE)
+            ->exists();
+
+        if ($already) {
+            throw new RuntimeException('Anda sudah tergabung di komunitas ini.');
+        }
+
+        if (filled($user->nik) && $user->nik !== $nik) {
+            throw new RuntimeException('NIK tidak cocok dengan akun Anda.');
+        }
+
+        $nikUsed = User::query()
+            ->where('nik', $nik)
+            ->where('id', '!=', $user->id)
+            ->exists();
+        if ($nikUsed) {
+            throw new RuntimeException('NIK sudah terhubung ke akun lain.');
+        }
+
+        if ($preview['nik_listed']) {
+            DB::transaction(function () use ($community, $user, $nik) {
+                if (! filled($user->nik)) {
+                    $user->forceFill(['nik' => $nik])->save();
+                }
+
+                CommunityMembership::create([
+                    'community_id' => $community->id,
+                    'user_id' => $user->id,
+                    'role' => CommunityMembership::ROLE_MEMBER,
+                    'nik' => $nik,
+                    'status' => CommunityMembership::STATUS_ACTIVE,
+                    'joined_at' => now(),
+                ]);
+
+                CommunityRosterEntry::query()
+                    ->where('community_id', $community->id)
+                    ->where('nik', $nik)
+                    ->update([
+                        'status' => CommunityRosterEntry::STATUS_LINKED,
+                        'user_id' => $user->id,
+                        'name' => $user->name,
+                        'phone' => $user->phone,
+                    ]);
+            });
+
+            return [
+                'status' => 'joined',
+                'community' => $community,
+                'message_detail' => 'Berhasil bergabung ke komunitas.',
+            ];
+        }
+
+        $pending = CommunityJoinRequest::query()
+            ->where('community_id', $community->id)
+            ->where(function ($q) use ($nik, $user) {
+                $q->where('nik', $nik)->orWhere('user_id', $user->id);
+            })
+            ->where('status', CommunityJoinRequest::STATUS_PENDING)
+            ->exists();
+
+        if ($pending) {
+            throw new RuntimeException('Pengajuan bergabung Anda sudah ada dan menunggu persetujuan.');
+        }
+
+        $request = CommunityJoinRequest::create([
+            'community_id' => $community->id,
+            'nik' => $nik,
+            'name' => $user->name,
+            'phone' => $user->phone,
+            'password' => Hash::make(Str::random(32)),
+            'status' => CommunityJoinRequest::STATUS_PENDING,
+            'user_id' => $user->id,
+        ]);
+
+        return [
+            'status' => 'pending_approval',
+            'community' => $community,
+            'join_request' => $request,
+            'message_detail' => 'Pengajuan dikirim. Menunggu persetujuan pengelola komunitas.',
+        ];
+    }
+
     private function registerListedMember(
         Community $community,
         string $nik,
@@ -365,8 +462,51 @@ class CommunityService
         }
 
         $otpRequired = (bool) config('selamet.otp.required_on_register', true);
+        $fromExistingAccount = filled($request->user_id);
 
         $user = DB::transaction(function () use ($community, $request, $reviewer, $otpRequired) {
+            // Pengajuan dari akun yang sudah login.
+            if ($request->user_id) {
+                $user = User::query()->find($request->user_id);
+                if ($user === null) {
+                    throw new RuntimeException('Akun pemohon tidak ditemukan.');
+                }
+
+                if (! filled($user->nik)) {
+                    $user->forceFill(['nik' => $request->nik])->save();
+                }
+
+                CommunityMembership::create([
+                    'community_id' => $community->id,
+                    'user_id' => $user->id,
+                    'role' => CommunityMembership::ROLE_MEMBER,
+                    'nik' => $request->nik,
+                    'status' => CommunityMembership::STATUS_ACTIVE,
+                    'joined_at' => now(),
+                ]);
+
+                CommunityRosterEntry::query()->updateOrCreate(
+                    [
+                        'community_id' => $community->id,
+                        'nik' => $request->nik,
+                    ],
+                    [
+                        'name' => $user->name,
+                        'phone' => $user->phone,
+                        'status' => CommunityRosterEntry::STATUS_LINKED,
+                        'user_id' => $user->id,
+                    ]
+                );
+
+                $request->forceFill([
+                    'status' => CommunityJoinRequest::STATUS_APPROVED,
+                    'reviewed_by' => $reviewer->id,
+                    'reviewed_at' => now(),
+                ])->save();
+
+                return $user;
+            }
+
             if (User::query()->where('phone', $request->phone)->exists()) {
                 throw new RuntimeException('Nomor HP sudah terdaftar. Tolak atau hubungi warga.');
             }
@@ -415,7 +555,7 @@ class CommunityService
             return $user;
         });
 
-        if ($otpRequired) {
+        if ($otpRequired && ! $fromExistingAccount) {
             try {
                 $this->otpService->send($user->phone, OtpCode::PURPOSE_REGISTER);
             } catch (RuntimeException $e) {

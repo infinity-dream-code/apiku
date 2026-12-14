@@ -684,6 +684,10 @@ Response berisi `code` (contoh `INA-2026-SUKAJADI-PASTEUR-RT05`).
 - listed → 201 + OTP/token  
 - tidak listed → 202 `pending_approval` (belum bisa login)
 
+`POST /communities/join` (auth) `{ code, nik }` — akun yang sudah login bergabung tanpa buat user baru  
+- listed → 200 `joined`  
+- tidak listed → 202 `pending_approval` (pakai data akun yang ada)
+
 ### 5c.4 Approve / reject
 
 `GET /communities/{id}/join-requests`  

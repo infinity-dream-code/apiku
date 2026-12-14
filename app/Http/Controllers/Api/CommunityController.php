@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\CommunityPreviewJoinRequest;
 use App\Http\Requests\Api\CreateCommunityRequest;
 use App\Http\Requests\Api\ImportCommunityRosterRequest;
+use App\Http\Requests\Api\JoinCommunityRequest;
 use App\Http\Requests\Api\RegisterCommunityMemberRequest;
 use App\Http\Requests\Api\RejectCommunityJoinRequest;
 use App\Http\Resources\CommunityResource;
@@ -199,6 +200,34 @@ class CommunityController extends Controller
         ], 'Registrasi komunitas berhasil. Verifikasi OTP jika diminta.', 201);
     }
 
+
+    public function join(JoinCommunityRequest $request): JsonResponse
+    {
+        try {
+            $result = $this->communityService->joinAuthenticated(
+                $request->user(),
+                $request->string('code')->toString(),
+                $request->string('nik')->toString()
+            );
+        } catch (RuntimeException $e) {
+            return ApiResponse::error($e->getMessage(), 422);
+        }
+
+        if ($result['status'] === 'pending_approval') {
+            return ApiResponse::success([
+                'status' => 'pending_approval',
+                'join_request_id' => $result['join_request']->id,
+                'community' => new CommunityResource($result['community']),
+                'message_detail' => $result['message_detail'] ?? 'Menunggu persetujuan pengelola komunitas.',
+            ], 'Pengajuan bergabung dikirim.', 202);
+        }
+
+        return ApiResponse::success([
+            'status' => 'joined',
+            'community' => new CommunityResource($result['community']),
+            'message_detail' => $result['message_detail'] ?? 'Berhasil bergabung ke komunitas.',
+        ], 'Berhasil bergabung ke komunitas.');
+    }
     public function joinRequests(Request $request, int $id): JsonResponse
     {
         $community = Community::query()->find($id);
