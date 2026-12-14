@@ -33,10 +33,16 @@ class CommunityService
     public function create(User $owner, array $data): Community
     {
         return DB::transaction(function () use ($owner, $data) {
+            if ($this->ownerAlreadyHasSameLocation($owner, $data)) {
+                throw new RuntimeException(
+                    'Kamu sudah membuat komunitas yang sama (kecamatan, desa, dan RT).'
+                );
+            }
+
             $code = $this->codeGenerator->generate([
                 'district' => $data['district'] ?? null,
                 'village' => $data['village'] ?? null,
-                'rt' => isset($data['rt']) ? 'RT'.$data['rt'] : ($data['type'] ?? 'RT'),
+                'rt' => $data['rt'] ?? null,
             ]);
 
             $community = Community::create([
@@ -150,6 +156,29 @@ class CommunityService
     public function importRosterCsv(Community $community, UploadedFile $file): array
     {
         return $this->importRosterFile($community, $file);
+    }
+
+
+    /**
+     * Komunitas "sama" = district + village + RT (normalized) milik owner yang sama.
+     */
+    private function ownerAlreadyHasSameLocation(User $owner, array $data): bool
+    {
+        $district = $this->codeGenerator->slug((string) ($data['district'] ?? ''));
+        $village = $this->codeGenerator->slug((string) ($data['village'] ?? ''));
+        $rt = $this->codeGenerator->rtToken(isset($data['rt']) ? (string) $data['rt'] : null);
+
+        return Community::query()
+            ->where('owner_user_id', $owner->id)
+            ->where('is_active', true)
+            ->get()
+            ->contains(function (Community $community) use ($district, $village, $rt) {
+                $d = $this->codeGenerator->slug((string) ($community->district ?? ''));
+                $v = $this->codeGenerator->slug((string) ($community->village ?? ''));
+                $r = $this->codeGenerator->rtToken($community->rt !== null ? (string) $community->rt : null);
+
+                return $d === $district && $v === $village && $r === $rt;
+            });
     }
 
     public function findByCode(string $code): ?Community

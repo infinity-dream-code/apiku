@@ -29,10 +29,14 @@ class CommunityController extends Controller
 
     public function store(CreateCommunityRequest $request): JsonResponse
     {
-        $community = $this->communityService->create(
-            $request->user(),
-            $request->validated()
-        );
+        try {
+            $community = $this->communityService->create(
+                $request->user(),
+                $request->validated()
+            );
+        } catch (RuntimeException $e) {
+            return ApiResponse::error($e->getMessage(), 422);
+        }
 
         return ApiResponse::success([
             'community' => new CommunityResource($community),

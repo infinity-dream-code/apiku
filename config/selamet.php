@@ -72,7 +72,7 @@ return [
     */
     'community' => [
         'enabled' => (bool) env('COMMUNITY_MODE_ENABLED', true),
-        'code_prefix' => env('COMMUNITY_CODE_PREFIX', 'INA'),
+        'code_prefix' => env('COMMUNITY_CODE_PREFIX', 'ID'),
         // SOS / butuh bantuan / check-in: ikut WA ke owner/admin komunitas warga.
         // Jika nomor RT = kontak darurat, hanya dikirim sekali.
         'notify_managers_on_alert' => (bool) env('COMMUNITY_NOTIFY_MANAGERS_ON_ALERT', true),

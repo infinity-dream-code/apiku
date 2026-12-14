@@ -28,7 +28,7 @@ class CommunityManagerNotifyTest extends TestCase
         $keluarga = '081200000099';
 
         $community = Community::create([
-            'code' => 'INA-2026-TEST-DESA-RT01',
+            'code' => 'ID-2026-TEST-DESA-RT01',
             'name' => 'RT 01 Test',
             'type' => 'rt',
             'district' => 'Test',
@@ -92,7 +92,7 @@ class CommunityManagerNotifyTest extends TestCase
         $warga = User::factory()->create(['phone' => '081200000011', 'name' => 'Warga']);
 
         $community = Community::create([
-            'code' => 'INA-2026-TEST-DESA-RT02',
+            'code' => 'ID-2026-TEST-DESA-RT02',
             'name' => 'RT 02 Test',
             'type' => 'rt',
             'district' => 'Test',

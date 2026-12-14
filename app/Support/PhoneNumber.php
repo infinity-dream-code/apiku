@@ -4,9 +4,6 @@ namespace App\Support;
 
 class PhoneNumber
 {
-    /**
-     * Ambil digit saja (hapus spasi, strip, plus, huruf).
-     */
     public static function normalize(?string $phone): ?string
     {
         if ($phone === null) {
@@ -18,9 +15,6 @@ class PhoneNumber
         return $digits === '' ? null : $digits;
     }
 
-    /**
-     * Bentuk kanonik untuk dedupe (08…), supaya 628… dan 08… dianggap nomor sama.
-     */
     public static function canonical(?string $phone): ?string
     {
         $digits = self::normalize($phone);
@@ -29,7 +23,12 @@ class PhoneNumber
         }
 
         if (str_starts_with($digits, '62') && strlen($digits) >= 11) {
-            return '0'.substr($digits, 2);
+            $rest = substr($digits, 2);
+            if (str_starts_with($rest, '0')) {
+                $rest = ltrim($rest, '0');
+            }
+
+            return $rest === '' ? null : '0'.$rest;
         }
 
         if (str_starts_with($digits, '8') && ! str_starts_with($digits, '08')) {
@@ -39,11 +38,24 @@ class PhoneNumber
         return $digits;
     }
 
-    /**
-     * Format HP Indonesia: 08xxxxxxxx atau 62xxxxxxxx, panjang 10–18 digit.
-     *
-     * @return list<string>
-     */
+    public static function forFonnte(?string $phone): ?string
+    {
+        return self::canonical($phone);
+    }
+
+    public static function lookupVariants(?string $phone): array
+    {
+        $normalized = self::normalize($phone);
+        $canonical = self::canonical($phone);
+        $variants = array_values(array_filter([$normalized, $canonical]));
+
+        if (is_string($canonical) && str_starts_with($canonical, '0')) {
+            $variants[] = '62'.substr($canonical, 1);
+        }
+
+        return array_values(array_unique($variants));
+    }
+
     public static function rules(bool $required = true): array
     {
         return [
@@ -55,13 +67,10 @@ class PhoneNumber
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public static function messages(string $field = 'phone'): array
     {
         return [
-            "{$field}.regex" => 'Nomor HP harus angka saja, diawali 08 atau 62, panjang 10–18 digit.',
+            "{$field}.regex" => 'Nomor HP harus angka saja, diawali 08 atau 62, panjang 10–18 digit. Contoh: 081234567890 atau 628123456789.',
             "{$field}.min" => 'Nomor HP minimal 10 digit.',
             "{$field}.max" => 'Nomor HP maksimal 18 digit.',
         ];

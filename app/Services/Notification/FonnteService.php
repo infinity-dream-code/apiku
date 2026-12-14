@@ -2,6 +2,7 @@
 
 namespace App\Services\Notification;
 
+use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -57,6 +58,7 @@ class FonnteService
      */
     private function request(string $targetPhone, array $fields): array
     {
+        $targetPhone = PhoneNumber::forFonnte($targetPhone) ?? $targetPhone;
         $token = config('fonnte.token');
 
         if (! is_string($token) || $token === '') {

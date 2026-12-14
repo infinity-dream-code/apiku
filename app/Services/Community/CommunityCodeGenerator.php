@@ -8,29 +8,44 @@ use Illuminate\Support\Str;
 class CommunityCodeGenerator
 {
     /**
-     * Format: INA-{YEAR}-{DISTRICT}-{VILLAGE}-{RT}[+suffix jika bentrok]
+     * Format: ID-{YY}{MM}-{KEC}-{DES}-RT{xx}[-001…]
+     * Contoh: ID-2612-DONOROJO-TULAKAN-RT05
      */
     public function generate(array $parts): string
     {
-        $year = now(config('selamet.check_in.timezone', 'Asia/Jakarta'))->format('Y');
+        $ym = now(config('selamet.check_in.timezone', 'Asia/Jakarta'))->format('ym');
+        $prefix = strtoupper((string) config('selamet.community.code_prefix', 'ID'));
 
         $district = $this->slug($parts['district'] ?? 'KECAMATAN');
         $village = $this->slug($parts['village'] ?? 'DESA');
-        $rt = $this->slug($parts['rt'] ?? 'RT');
+        $rt = $this->rtToken($parts['rt'] ?? null);
 
-        $base = "INA-{$year}-{$district}-{$village}-{$rt}";
+        $base = "{$prefix}-{$ym}-{$district}-{$village}-{$rt}";
         $code = $base;
-        $i = 2;
+        $i = 1;
 
         while (Community::query()->where('code', $code)->exists()) {
-            $code = $base.'-'.$i;
+            $code = $base.'-'.str_pad((string) $i, 3, '0', STR_PAD_LEFT);
             $i++;
         }
 
         return $code;
     }
 
-    private function slug(string $value): string
+    public function rtToken(?string $rt): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $rt) ?? '';
+        if ($digits === '') {
+            return 'RT00';
+        }
+        if (strlen($digits) > 2) {
+            $digits = substr($digits, -2);
+        }
+
+        return 'RT'.str_pad($digits, 2, '0', STR_PAD_LEFT);
+    }
+
+    public function slug(string $value): string
     {
         $value = Str::upper(trim($value));
         $value = preg_replace('/[^A-Z0-9]+/', '-', $value) ?? 'X';

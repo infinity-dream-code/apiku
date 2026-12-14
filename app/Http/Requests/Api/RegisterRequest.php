@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Models\User;
 use App\Support\PhoneNumber;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class RegisterRequest extends ApiFormRequest
 {
@@ -16,7 +17,7 @@ class RegisterRequest extends ApiFormRequest
     {
         if ($this->has('phone')) {
             $this->merge([
-                'phone' => PhoneNumber::normalize($this->input('phone')),
+                'phone' => PhoneNumber::canonical($this->input('phone')),
             ]);
         }
     }
@@ -25,15 +26,34 @@ class RegisterRequest extends ApiFormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'phone' => array_merge(PhoneNumber::rules(), [
-                Rule::unique('users', 'phone'),
-            ]),
+            'phone' => PhoneNumber::rules(),
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }
 
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            $phone = $this->input('phone');
+            if (! is_string($phone) || $phone === '') {
+                return;
+            }
+
+            $variants = PhoneNumber::lookupVariants($phone);
+            if ($variants === []) {
+                return;
+            }
+
+            if (User::query()->whereIn('phone', $variants)->exists()) {
+                $validator->errors()->add('phone', 'Nomor HP sudah terdaftar.');
+            }
+        });
+    }
+
     public function messages(): array
     {
-        return PhoneNumber::messages();
+        return array_merge(PhoneNumber::messages(), [
+            'phone.unique' => 'Nomor HP sudah terdaftar.',
+        ]);
     }
 }

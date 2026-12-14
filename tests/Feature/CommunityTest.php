@@ -41,7 +41,7 @@ class CommunityTest extends TestCase
         $code = $create->json('data.community.code');
         $id = $create->json('data.community.id');
 
-        $this->assertStringStartsWith('INA-', $code);
+        $this->assertStringStartsWith('ID-', $code);
         $this->assertDatabaseHas('community_memberships', [
             'community_id' => $id,
             'user_id' => $owner->id,
@@ -65,7 +65,7 @@ class CommunityTest extends TestCase
     {
         $owner = User::factory()->create();
         $community = Community::create([
-            'code' => 'INA-2026-TEST-DESA-RT05',
+            'code' => 'ID-2026-TEST-DESA-RT05',
             'name' => 'RT Test',
             'type' => 'rt',
             'district' => 'Test',
@@ -124,7 +124,7 @@ class CommunityTest extends TestCase
         $token = $owner->createToken('t')->plainTextToken;
 
         $community = Community::create([
-            'code' => 'INA-2026-TEST-DESA-RT07',
+            'code' => 'ID-2026-TEST-DESA-RT07',
             'name' => 'RT Test 7',
             'type' => 'rt',
             'district' => 'Test',
@@ -177,7 +177,7 @@ class CommunityTest extends TestCase
         $memberHelp = User::factory()->create(['name' => 'Butuh']);
 
         $community = Community::create([
-            'code' => 'INA-2026-BOARD-DESA-RT01',
+            'code' => 'ID-2026-BOARD-DESA-RT01',
             'name' => 'Board',
             'type' => 'rt',
             'district' => 'X',

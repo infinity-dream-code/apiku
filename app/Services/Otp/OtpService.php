@@ -22,7 +22,7 @@ class OtpService
      */
     public function send(string $phone, string $purpose): array
     {
-        $phone = PhoneNumber::normalize($phone) ?? '';
+        $phone = PhoneNumber::canonical($phone) ?? PhoneNumber::normalize($phone) ?? '';
         $purpose = $this->normalizePurpose($purpose);
 
         $cooldown = (int) config('selamet.otp.resend_cooldown_seconds', 60);
@@ -80,7 +80,7 @@ class OtpService
      */
     public function verify(string $phone, string $code, string $purpose): array
     {
-        $phone = PhoneNumber::normalize($phone) ?? '';
+        $phone = PhoneNumber::canonical($phone) ?? PhoneNumber::normalize($phone) ?? '';
         $purpose = $this->normalizePurpose($purpose);
         $maxAttempts = (int) config('selamet.otp.max_attempts', 5);
 
@@ -129,7 +129,7 @@ class OtpService
 
         // Register: setelah OTP benar → aktifkan akun + kasih token login.
         if ($purpose === OtpCode::PURPOSE_REGISTER) {
-            $user = User::query()->where('phone', $phone)->first();
+            $user = User::query()->whereIn('phone', PhoneNumber::lookupVariants($phone))->first();
 
             if ($user !== null) {
                 if ($user->phone_verified_at === null) {
@@ -155,7 +155,7 @@ class OtpService
             return false;
         }
 
-        $phone = PhoneNumber::normalize($phone) ?? '';
+        $phone = PhoneNumber::canonical($phone) ?? PhoneNumber::normalize($phone) ?? '';
         $purpose = $this->normalizePurpose($purpose);
 
         $otp = OtpCode::query()

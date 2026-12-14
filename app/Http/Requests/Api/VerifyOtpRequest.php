@@ -16,7 +16,7 @@ class VerifyOtpRequest extends ApiFormRequest
     protected function prepareForValidation(): void
     {
         if ($this->has('phone')) {
-            $this->merge(['phone' => PhoneNumber::normalize($this->input('phone'))]);
+            $this->merge(['phone' => PhoneNumber::canonical($this->input('phone'))]);
         }
     }
 

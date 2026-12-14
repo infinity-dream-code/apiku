@@ -15,7 +15,7 @@ class LoginRequest extends ApiFormRequest
     {
         if ($this->has('phone')) {
             $this->merge([
-                'phone' => PhoneNumber::normalize($this->input('phone')),
+                'phone' => PhoneNumber::canonical($this->input('phone')),
             ]);
         }
     }

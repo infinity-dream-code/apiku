@@ -70,7 +70,7 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-        $user = User::where('phone', $request->string('phone')->toString())->first();
+        $user = User::whereIn('phone', \App\Support\PhoneNumber::lookupVariants($request->string('phone')->toString()))->first();
 
         if (! $user || ! Hash::check($request->string('password')->toString(), $user->password)) {
             throw ValidationException::withMessages([
