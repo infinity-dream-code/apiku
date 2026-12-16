@@ -18,7 +18,8 @@ class FcmService
         string $token,
         string $title,
         string $body,
-        array $data = []
+        array $data = [],
+        ?string $androidChannelId = null,
     ): array {
         if (! config('fcm.enabled')) {
             Log::channel('fcm')->info('FCM dinonaktifkan; notifikasi tidak dikirim', [
@@ -63,6 +64,17 @@ class FcmService
             $stringData[(string) $key] = (string) $value;
         }
 
+        // channel_id wajib di Android 8+ agar masuk channel app (bukan "Miscellaneous").
+        $channelId = $androidChannelId
+            ?: (string) ($stringData['android_channel_id'] ?? 'selamet_default_v1');
+
+        $androidNotification = [
+            'channel_id' => $channelId,
+            'sound' => 'default',
+            'default_vibrate_timings' => true,
+            'notification_priority' => 'PRIORITY_HIGH',
+        ];
+
         $response = Http::withToken($accessToken)
             ->timeout((int) config('fcm.http_timeout', 15))
             ->acceptJson()
@@ -76,6 +88,8 @@ class FcmService
                     'data' => $stringData,
                     'android' => [
                         'priority' => 'high',
+                        'ttl' => '86400s',
+                        'notification' => $androidNotification,
                     ],
                 ],
             ]);

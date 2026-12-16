@@ -54,6 +54,7 @@ class SendEarthquakeFcmNotificationJob implements ShouldQueue
             $notification->title,
             $notification->body,
             is_array($notification->payload) ? $notification->payload : [],
+            androidChannelId: 'selamet_earthquake_v6',
         );
 
         if ($result['success']) {

@@ -67,12 +67,41 @@ class SendCheckInFcmJob implements ShouldQueue
             return;
         }
 
+        $sent = 0;
+        $failed = 0;
+
         foreach ($tokens as $token) {
-            $result = $fcm->sendToToken($token->token, $title, $body, $data);
+            $result = $fcm->sendToToken(
+                $token->token,
+                $title,
+                $body,
+                $data,
+                androidChannelId: 'selamet_check_in_v1',
+            );
+
+            if ($result['success']) {
+                $sent++;
+                $token->forceFill(['last_used_at' => now()])->save();
+            } else {
+                $failed++;
+                Log::channel('fcm')->warning('Check-in FCM gagal ke token', [
+                    'check_in_id' => $checkIn->id,
+                    'device_token_id' => $token->id,
+                    'kind' => $this->kind,
+                    'error' => $result['error'],
+                ]);
+            }
 
             if ($result['invalid_token']) {
                 $fcm->invalidateToken($token);
             }
         }
+
+        Log::channel('fcm')->info('Check-in FCM selesai', [
+            'check_in_id' => $checkIn->id,
+            'kind' => $this->kind,
+            'sent' => $sent,
+            'failed' => $failed,
+        ]);
     }
 }
