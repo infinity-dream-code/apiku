@@ -122,12 +122,54 @@ class CheckInService
             return null;
         }
 
+        $this->ensureTodayFor($user);
+
         return CheckIn::query()
             ->where('user_id', $user->id)
             ->where('status', CheckIn::STATUS_PENDING)
             ->orderByDesc('check_in_date')
             ->orderByDesc('id')
             ->first();
+    }
+
+    /** Buat check-in hari ini saat diminta jika cron belum membuatnya. */
+    private function ensureTodayFor(User $user): void
+    {
+        if (! config('selamet.check_in.enabled', true) || ! $user->is_active) {
+            return;
+        }
+
+        $tz = (string) config('selamet.check_in.timezone', 'Asia/Jakarta');
+        [$hour, $minute] = array_pad(
+            array_map('intval', explode(':', (string) config('selamet.check_in.time', '09:00'))),
+            2,
+            0
+        );
+        $now = now($tz);
+        if ($now->lessThan($now->copy()->setTime($hour, $minute, 0))) {
+            return;
+        }
+
+        $date = $now->toDateString();
+        $exists = CheckIn::query()
+            ->where('user_id', $user->id)
+            ->whereDate('check_in_date', $date)
+            ->exists();
+        if ($exists) {
+            return;
+        }
+
+        try {
+            CheckIn::create([
+                'user_id' => $user->id,
+                'question' => (string) config('selamet.check_in.question'),
+                'status' => CheckIn::STATUS_PENDING,
+                'check_in_date' => $date,
+                'sent_at' => now(),
+            ]);
+        } catch (\Illuminate\Database\QueryException) {
+            // Sudah dibuat proses lain.
+        }
     }
 
     /**

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>JAGARA API Docs</title>
+    <title>SELAMET API Docs</title>
     <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
     <style>
         body { margin: 0; background: #fafafa; }
@@ -30,7 +30,7 @@
 </head>
 <body>
     <div class="selamet-banner">
-        <h1>JAGARA API Documentation</h1>
+        <h1>SELAMET API Documentation</h1>
         <p>
             OpenAPI / Swagger UI ·
             Spec: <a href="{{ url('/api/v1/docs/openapi.json') }}">/api/v1/docs/openapi.json</a> ·

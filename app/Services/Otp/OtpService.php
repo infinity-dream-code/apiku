@@ -56,7 +56,7 @@ class OtpService
             'expires_at' => now()->addMinutes($ttl),
         ]);
 
-        $message = "JAGARA — Kode OTP\n\n"
+        $message = "SELAMET — Kode OTP\n\n"
             ."Kode verifikasi Anda: *{$code}*\n"
             ."Berlaku {$ttl} menit.\n\n"
             .'Jangan bagikan kode ini ke siapa pun.';

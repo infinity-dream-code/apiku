@@ -695,7 +695,7 @@ class CommunityService
             'earthquake' => $earthquake,
             'summary' => $summary,
             'members' => $members,
-            'note' => 'BELUM_MERESPONS / TIDAK_ADA_DATA bukan bukti kecelakaan. JAGARA bukan pengganti peringatan resmi BMKG.',
+            'note' => 'BELUM_MERESPONS / TIDAK_ADA_DATA bukan bukti kecelakaan. SELAMET bukan pengganti peringatan resmi BMKG.',
         ];
     }
 }

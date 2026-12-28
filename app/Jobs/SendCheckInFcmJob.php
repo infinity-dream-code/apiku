@@ -36,11 +36,11 @@ class SendCheckInFcmJob implements ShouldQueue
         $emergencyHours = (int) config('selamet.check_in.emergency_after_warning_hours', 6);
 
         if ($this->kind === 'warning') {
-            $title = 'JAGARA: belum ada jawaban';
+            $title = 'SELAMET: belum ada jawaban';
             $body = "Kamu belum menjawab pertanyaan harian. Kalau masih belum menjawab dalam {$emergencyHours} jam lagi, kontak darurat akan dikabari. Ini hanya pengingat, bukan tanda bahaya.";
             $type = 'check_in_warning';
         } else {
-            $title = 'JAGARA: pantau kondisi';
+            $title = 'SELAMET: pantau kondisi';
             $body = $checkIn->question.' Ketuk Ya atau Tidak. Kalau belum dijawab dalam '.$warningHours.' jam, kami akan ingatkan lagi.';
             $type = 'check_in_prompt';
         }

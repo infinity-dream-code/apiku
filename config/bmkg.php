@@ -146,6 +146,6 @@ return [
         'notify_history_only' => (bool) env('BMKG_ALERT_NOTIFY_HISTORY_ONLY', false),
     ],
 
-    'disclaimer' => 'JAGARA adalah sistem informasi pendukung dan bukan pengganti peringatan resmi BMKG.',
+    'disclaimer' => 'SELAMET adalah sistem informasi pendukung dan bukan pengganti peringatan resmi BMKG.',
 
 ];

@@ -58,6 +58,30 @@ class CheckInTest extends TestCase
         Queue::assertPushed(SendCheckInFcmJob::class);
     }
 
+    public function test_pending_creates_today_check_in_after_schedule(): void
+    {
+        config(['selamet.check_in.time' => '09:00']);
+        $this->travelTo(now('Asia/Jakarta')->setTime(10, 0));
+
+        $user = User::factory()->create([
+            'is_active' => true,
+            'check_in_enabled' => true,
+        ]);
+        $headers = ['Authorization' => 'Bearer '.$user->createToken('t')->plainTextToken];
+
+        $id = $this->getJson('/api/v1/check-ins/pending', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.status', CheckIn::STATUS_PENDING)
+            ->json('data.id');
+
+        $this->postJson('/api/v1/check-ins/'.$id.'/respond', ['answer' => 'YA'], $headers)
+            ->assertOk();
+
+        $this->getJson('/api/v1/check-ins/pending', $headers)
+            ->assertOk()
+            ->assertJsonPath('data', null);
+    }
+
     public function test_user_can_respond_ya(): void
     {
         $user = User::factory()->create();

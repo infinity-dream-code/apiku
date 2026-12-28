@@ -25,7 +25,7 @@ class CheckInController extends Controller
         return ApiResponse::success([
             'enabled' => (bool) $user->check_in_enabled,
             'global_enabled' => (bool) config('selamet.check_in.enabled', true),
-            'time' => (string) config('selamet.check_in.time', '08:00'),
+            'time' => (string) config('selamet.check_in.time', '09:00'),
             'timezone' => (string) config('selamet.check_in.timezone', 'Asia/Jakarta'),
             'question' => (string) config('selamet.check_in.question'),
         ]);

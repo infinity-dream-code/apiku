@@ -38,7 +38,7 @@ class ApiDocsController extends Controller
         $spec['servers'] = [
             [
                 'url' => url('/api/v1'),
-                'description' => 'JAGARA API v1',
+                'description' => 'SELAMET API v1',
             ],
         ];
 
