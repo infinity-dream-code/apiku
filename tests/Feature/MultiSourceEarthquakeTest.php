@@ -179,29 +179,6 @@ class MultiSourceEarthquakeTest extends TestCase
         $this->assertFalse($result['using_stale_cache']);
     }
 
-    public function test_monitoring_endpoint_returns_source_health(): void
-    {
-        $user = User::factory()->create();
-        $token = $user->createToken('test')->plainTextToken;
-
-        $this->getJson('/api/v1/monitoring/earthquake-sources', [
-            'Authorization' => 'Bearer '.$token,
-        ])
-            ->assertOk()
-            ->assertJsonPath('data.summary.total_sources', 6)
-            ->assertJsonStructure([
-                'data' => [
-                    'sources',
-                    'summary' => [
-                        'healthy',
-                        'down',
-                        'unmatched_observations',
-                    ],
-                    'disclaimer',
-                ],
-            ]);
-    }
-
     public function test_nearby_different_magnitude_not_merged(): void
     {
         Http::fake([

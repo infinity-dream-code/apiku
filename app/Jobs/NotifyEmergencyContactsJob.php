@@ -237,9 +237,9 @@ class NotifyEmergencyContactsJob implements ShouldQueue
 
         if ($this->reason === 'sos') {
             $lines = [
-                'SELAMET — Minta Tolong (SOS)',
+                'JAGARA — Darurat Kesehatan',
                 '',
-                $user->name.' menekan tombol SOS di aplikasi.',
+                $user->name.' menekan tombol darurat kesehatan di aplikasi.',
                 'Mohon segera dihubungi.',
                 '',
                 'Nama: '.$user->name,
@@ -251,9 +251,9 @@ class NotifyEmergencyContactsJob implements ShouldQueue
             }
         } elseif ($this->reason === 'check_in_not_safe') {
             $lines = [
-                'SELAMET — Tidak Aman',
+                'JAGARA — Kondisi Tidak Baik',
                 '',
-                $user->name.' menjawab "Tidak" saat ditanya apakah sedang aman.',
+                $user->name.' menjawab "Tidak" saat pantau kondisi harian.',
                 'Mohon segera dihubungi untuk memastikan kondisinya.',
                 '',
                 'Nama: '.$user->name,
@@ -261,9 +261,9 @@ class NotifyEmergencyContactsJob implements ShouldQueue
             ];
         } elseif ($this->reason === 'check_in_no_response') {
             $lines = [
-                'SELAMET — Belum Ada Kabar',
+                'JAGARA — Belum Ada Kabar',
                 '',
-                $user->name.' belum menjawab pertanyaan harian "Apakah kamu aman?" selama lebih dari '.$totalCheckInHours.' jam.',
+                $user->name.' belum menjawab pantau kondisi harian selama lebih dari '.$totalCheckInHours.' jam.',
                 '',
                 'Artinya: dia belum membuka/menjawab di aplikasi.',
                 'Ini belum tentu bahaya — bisa saja HP mati, sibuk, atau belum sempat membalas.',
@@ -274,7 +274,7 @@ class NotifyEmergencyContactsJob implements ShouldQueue
             ];
         } elseif ($this->reason === 'no_response') {
             $lines = [
-                'SELAMET — Belum Ada Kabar Setelah Gempa',
+                'JAGARA — Belum Ada Kabar Setelah Gempa',
                 '',
                 'Ada informasi gempa di sekitar lokasi '.$user->name.'.',
                 'Sudah lewat '.$hours.' jam, dia belum menekan tombol Aman atau Butuh Bantuan di aplikasi.',
@@ -288,7 +288,7 @@ class NotifyEmergencyContactsJob implements ShouldQueue
             ];
         } else {
             $lines = [
-                'SELAMET — Butuh Bantuan',
+                'JAGARA — Butuh Bantuan',
                 '',
                 $user->name.' menekan "Butuh Bantuan" setelah ada gempa.',
                 'Mohon segera dihubungi.',
@@ -321,7 +321,7 @@ class NotifyEmergencyContactsJob implements ShouldQueue
         }
 
         $lines[] = '';
-        $lines[] = 'Pesan ini dikirim otomatis oleh aplikasi SELAMET.';
+        $lines[] = 'Pesan ini dikirim otomatis oleh aplikasi JAGARA.';
 
         return implode("\n", $lines);
     }

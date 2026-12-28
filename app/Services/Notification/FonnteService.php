@@ -30,7 +30,7 @@ class FonnteService
         if ($location !== null && $location !== '') {
             // Best-effort: gagal kirim pin tidak menggagalkan teks yang sudah terkirim.
             $locationResult = $this->request($targetPhone, [
-                'message' => 'Lokasi terakhir dari aplikasi SELAMET',
+                'message' => 'Lokasi terakhir dari aplikasi JAGARA',
                 'location' => $location,
                 'preview' => 'false',
             ]);

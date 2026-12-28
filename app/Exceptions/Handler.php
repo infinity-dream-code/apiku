@@ -53,7 +53,7 @@ class Handler extends ExceptionHandler
 
     protected function unauthenticated($request, AuthenticationException $exception)
     {
-        // SELAMET adalah API-only: selalu kembalikan JSON 401, jangan redirect ke route login.
+        // JAGARA adalah API-only: selalu kembalikan JSON 401, jangan redirect ke route login.
         return response()->json([
             'success' => false,
             'message' => 'Unauthenticated. Sertakan header Authorization: Bearer {token}.',

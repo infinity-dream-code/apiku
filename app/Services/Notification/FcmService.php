@@ -73,7 +73,15 @@ class FcmService
             'sound' => 'default',
             'default_vibrate_timings' => true,
             'notification_priority' => 'PRIORITY_HIGH',
+            'tag' => str_starts_with($channelId, 'selamet_check_in')
+                ? 'check_in_daily'
+                : null,
         ];
+
+        $androidNotification = array_filter(
+            $androidNotification,
+            static fn ($value) => $value !== null
+        );
 
         $response = Http::withToken($accessToken)
             ->timeout((int) config('fcm.http_timeout', 15))

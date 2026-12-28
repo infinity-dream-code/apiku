@@ -1,10 +1,10 @@
-# SELAMET API — Backend Laravel
+# JAGARA API — Backend Laravel
 
 > **Untuk AI / developer:** dokumen ini adalah sumber kebenaran ringkas proyek. Baca ini dulu sebelum mengubah kode. Detail kontrak HTTP ada di `docs/API.md`; OpenAPI di `storage/api-docs/openapi.json` (UI: `/api/v1/docs`).
 
 ## 1. Apa ini
 
-**SELAMET** adalah backend REST API untuk aplikasi Android Flutter keselamatan gempa (Indonesia).
+**JAGARA** adalah backend REST API untuk aplikasi Android Flutter keselamatan gempa (Indonesia).
 
 Tujuan produk:
 1. Poll data gempa resmi **BMKG** di server (klien Flutter **tidak** memanggil BMKG langsung).
@@ -148,7 +148,7 @@ schedule everyMinute
 ```
 
 Monitoring internal: `GET /api/v1/monitoring/earthquake-sources`  
-Disclaimer: Selamet **bukan** pengganti peringatan resmi BMKG.
+Disclaimer: JAGARA **bukan** pengganti peringatan resmi BMKG.
 
 File kunci:
 - `app/Services/Bmkg/*`
@@ -356,5 +356,5 @@ Hosting shared: pakai **Cron Jobs** tiap menit (`schedule:run` + `queue:work --s
 
 ---
 
-**Nama proyek aplikasi:** SELAMET  
+**Nama proyek aplikasi:** JAGARA  
 **Repo ini:** backend API saja (bukan kode Flutter).

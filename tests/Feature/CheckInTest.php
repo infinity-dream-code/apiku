@@ -39,6 +39,25 @@ class CheckInTest extends TestCase
         Queue::assertPushed(SendCheckInFcmJob::class);
     }
 
+    public function test_daily_check_in_created_even_without_device_token(): void
+    {
+        Queue::fake();
+
+        $user = User::factory()->create([
+            'is_active' => true,
+            'check_in_enabled' => true,
+        ]);
+
+        $created = app(CheckInService::class)->createDailyForActiveUsers();
+
+        $this->assertSame(1, $created);
+        $this->assertDatabaseHas('check_ins', [
+            'user_id' => $user->id,
+            'status' => CheckIn::STATUS_PENDING,
+        ]);
+        Queue::assertPushed(SendCheckInFcmJob::class);
+    }
+
     public function test_user_can_respond_ya(): void
     {
         $user = User::factory()->create();

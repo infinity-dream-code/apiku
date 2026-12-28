@@ -29,15 +29,31 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping(10)
             ->name('safety-no-response-escalation');
 
-        // Check-in harian (wellness).
-        $checkInTime = (string) config('selamet.check_in.time', '08:00');
+        // Check-in harian: jalan tiap menit SETELAH jam target (catch-up).
+        // dailyAt() hanya jalan jika cron tepat di menit itu — kalau terlewat, seharian tidak ada.
+        $checkInTime = (string) config('selamet.check_in.time', '09:00');
         $checkInTz = (string) config('selamet.check_in.timezone', 'Asia/Jakarta');
 
         $schedule->job(new CreateDailyCheckInsJob)
-            ->dailyAt($checkInTime)
+            ->everyMinute()
             ->timezone($checkInTz)
-            ->when(fn () => (bool) config('selamet.check_in.enabled', true))
-            ->withoutOverlapping(30)
+            ->when(function () use ($checkInTime, $checkInTz) {
+                if (! config('selamet.check_in.enabled', true)) {
+                    return false;
+                }
+
+                $now = now($checkInTz);
+                [$hour, $minute] = array_pad(
+                    array_map('intval', explode(':', $checkInTime)),
+                    2,
+                    0
+                );
+
+                return $now->greaterThanOrEqualTo(
+                    $now->copy()->setTime($hour, $minute, 0)
+                );
+            })
+            ->withoutOverlapping(10)
             ->name('daily-check-ins');
 
         $schedule->job(new ProcessCheckInEscalationsJob)

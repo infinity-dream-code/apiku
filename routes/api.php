@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AirQualityController;
 use App\Http\Controllers\Api\ApiDocsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckInController;
@@ -7,8 +8,8 @@ use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\DemoEarthquakeController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\EarthquakeController;
-use App\Http\Controllers\Api\EarthquakeMonitoringController;
 use App\Http\Controllers\Api\EmergencyContactController;
+use App\Http\Controllers\Api\FaskesController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\SafetyConfirmationController;
@@ -48,8 +49,6 @@ Route::prefix('v1')->group(function () {
         Route::get('earthquakes', [EarthquakeController::class, 'index']);
         Route::get('earthquakes/{id}', [EarthquakeController::class, 'show'])
             ->whereNumber('id');
-        Route::get('monitoring/earthquake-sources', [EarthquakeMonitoringController::class, 'sources']);
-
         Route::post('locations', [LocationController::class, 'store']);
         Route::get('locations/latest', [LocationController::class, 'latest']);
 
@@ -94,7 +93,11 @@ Route::prefix('v1')->group(function () {
         Route::get('communities/{id}/safety-board', [CommunityController::class, 'safetyBoard'])
             ->whereNumber('id');
 
-        // Demo: default OFF, off di production, hanya notify pemanggil.
+        // JAGARA — udara & faskes
+        Route::get('air-quality', [AirQualityController::class, 'current']);
+        Route::get('faskes/nearby', [FaskesController::class, 'nearby']);
+
+        // Demo gempa (default off; production selalu off)
         Route::get('demo/status', [DemoEarthquakeController::class, 'status']);
         Route::post('demo/earthquakes', [DemoEarthquakeController::class, 'simulate'])
             ->middleware('throttle:demo');

@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
 /**
- * Semua request API SELAMET harus gagal validasi sebagai JSON,
+ * Semua request API JAGARA harus gagal validasi sebagai JSON,
  * bukan redirect HTML (Swagger sering kirim Accept wildcard).
  */
 abstract class ApiFormRequest extends FormRequest

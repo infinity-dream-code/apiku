@@ -27,10 +27,10 @@ class CheckInService
         $date = $this->todayDate()->toDateString();
         $created = 0;
 
+        // Token FCM tidak wajib: HP bisa bunyi dari jadwal lokal jam 09:00.
         User::query()
             ->where('is_active', true)
             ->where('check_in_enabled', true)
-            ->whereHas('deviceTokens', fn ($q) => $q->where('is_active', true))
             ->orderBy('id')
             ->chunkById(200, function ($users) use ($question, $date, &$created) {
                 foreach ($users as $user) {
@@ -51,7 +51,16 @@ class CheckInService
                         'sent_at' => now(),
                     ]);
 
-                    SendCheckInFcmJob::dispatch($checkIn->id, 'prompt');
+                    // Sync: jangan tunggu queue worker. Cron shared hosting sering tanpa worker.
+                    try {
+                        SendCheckInFcmJob::dispatchSync($checkIn->id, 'prompt');
+                    } catch (\Throwable $e) {
+                        Log::channel('fcm')->warning('Check-in FCM sync gagal', [
+                            'check_in_id' => $checkIn->id,
+                            'error' => $e->getMessage(),
+                        ]);
+                        SendCheckInFcmJob::dispatch($checkIn->id, 'prompt');
+                    }
                     $created++;
                 }
             });

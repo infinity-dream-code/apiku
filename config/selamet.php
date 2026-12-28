@@ -38,7 +38,7 @@ return [
         'enabled' => (bool) env('CHECK_IN_ENABLED', true),
         'time' => env('CHECK_IN_TIME', '08:00'),
         'timezone' => env('CHECK_IN_TIMEZONE', 'Asia/Jakarta'),
-        'question' => env('CHECK_IN_QUESTION', 'Apakah kamu aman hari ini?'),
+        'question' => env('CHECK_IN_QUESTION', 'Apakah kondisi Anda baik hari ini?'),
         'warning_after_hours' => (int) env('CHECK_IN_WARNING_HOURS', 36),
         'emergency_after_warning_hours' => (int) env('CHECK_IN_EMERGENCY_HOURS', 6),
     ],

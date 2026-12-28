@@ -1,4 +1,4 @@
-# SELAMET — Dokumentasi API (Flutter)
+# JAGARA — Dokumentasi API (Flutter)
 
 ## Docs interaktif (Swagger UI)
 
@@ -696,7 +696,8 @@ Response berisi `code` (contoh `INA-2026-SUKAJADI-PASTEUR-RT05`).
 
 ### 5c.5 Papan pantauan gempa
 
-`GET /communities/{id}/safety-board?earthquake_event_id=`  
+`GET /communities/{id}/safety-board?earthquake_event_id=`
+
 Ringkasan + daftar warga (BUTUH_BANTUAN di atas). BELUM_MERESPONS ≠ bukti kecelakaan.
 
 ### 5c.6 WA ke pengelola komunitas
@@ -708,91 +709,38 @@ Saklar: `COMMUNITY_NOTIFY_MANAGERS_ON_ALERT` (default `true`).
 
 ---
 
-## 5d. Mode demo (simulasi gempa dekat user)
+## 5e. Modul kesehatan JAGARA
 
-Untuk uji alur notifikasi / safety / SOS tanpa harus berada di lokasi gempa BMKG sungguhan.
+Auth Bearer. Bukan panduan obat/resep.
 
-Toggle: `DEMO_MODE_ENABLED=true` di `.env` (default **off**; di `production` selalu off).  
-Demo hanya menotifikasi **user pemanggil**, bukan semua user di radius.
+### Kualitas udara
 
-Alur Flutter / Swagger:
-1. Login → pastikan lokasi ada (`POST /locations` atau isi lat/lon di body demo)
-2. `POST /demo/earthquakes` (tombol “Simulasi gempa”)
-3. Cek `GET /earthquakes/latest`, `GET /safety-confirmations`, notifikasi FCM (jika aktif)
+`GET /air-quality?latitude=&longitude=`
 
-### 5c.1 Status demo
+Fallback ke `last_known_*` user jika query kosong. Response: `aqi_us`, `category`, `color`, `advice`, `pm2_5`, `pm10`, `source`, `disclaimer`.
 
-`GET /demo/status`  
-Auth: Bearer
+### Faskes terdekat
 
-**Response 200**
+`GET /faskes/nearby?latitude=&longitude=&radius_m=5000&type=`
 
-```json
-{
-  "success": true,
-  "message": "OK",
-  "data": {
-    "enabled": true,
-    "modes": ["near_me", "clone_latest"],
-    "defaults": {
-      "magnitude": 5.0,
-      "offset_km": 15,
-      "depth_km": 10
-    },
-    "note": "Mode demo hanya untuk uji...",
-    "user_has_location": true
-  }
-}
-```
+`type` opsional: `hospital|clinic|puskesmas|dentist|other`. Data OSM / Overpass.
 
-### 5c.2 Simulasi gempa
+---
 
-`POST /demo/earthquakes`  
-Auth: Bearer  
-Rate limit: 10 / menit
+## 5f. Mode demo gempa
 
-**Body (semua opsional)**
+Uji alert / safety / SOS tanpa berada di lokasi gempa BMKG.
 
-```json
-{
-  "mode": "near_me",
-  "magnitude": 5.2,
-  "offset_km": 15,
-  "depth_km": 10,
-  "latitude": -6.2088,
-  "longitude": 106.8456,
-  "sync": true
-}
-```
+Toggle: `DEMO_MODE_ENABLED=true` (default **off**; di production selalu off).  
+Hanya menotifikasi **user pemanggil**, `source_feed=demo`.
 
-| Field | Aturan |
-|-------|--------|
-| mode | `near_me` (default) atau `clone_latest` |
-| magnitude | 1–10 (default dari env) |
-| offset_km | 0–300 — jarak episentrum demo dari user |
-| depth_km | 1–700 |
-| latitude / longitude | opsional; jika diisi, lokasi user ikut di-update |
-| sync | default `true` — matching langsung (cocok untuk uji) |
+`GET /demo/status` — Auth Bearer  
 
-- `near_me` — buat gempa sintetis dekat user (`source_feed=demo`)
-- `clone_latest` — salin metadata gempa BMKG non-demo terbaru, tapi episentrum dipindah dekat user
+`POST /demo/earthquakes` — Auth Bearer · throttle `demo`  
 
-**Response 201**
+Body opsional: `mode` (`near_me`|`clone_latest`), `magnitude`, `offset_km`, `depth_km`, `latitude`, `longitude`, `sync`.
 
-```json
-{
-  "success": true,
-  "message": "Gempa demo berhasil dibuat",
-  "data": {
-    "mode": "near_me",
-    "demo": true,
-    "earthquake": { "id": 99, "magnitude": 5.2, "source_feed": "demo", "...": "..." },
-    "hint": "Gempa demo sudah dibuat dekat lokasi Anda..."
-  }
-}
-```
-
-CLI alternatif: `php artisan selamet:demo-earthquake {user_id} --mode=near_me --magnitude=5.0 --offset_km=15`
+CLI: `php artisan selamet:demo-earthquake {user_id} --mode=near_me --magnitude=5.0 --offset_km=15`
 
 ---
 
@@ -1012,7 +960,6 @@ Backend mengirim data message (bukan hanya notification) agar Flutter bisa handl
 | GET | `/earthquakes/latest` | Ya |
 | GET | `/earthquakes` | Ya |
 | GET | `/earthquakes/{id}` | Ya |
-| GET | `/monitoring/earthquake-sources` | Ya |
 | POST | `/device-tokens` | Ya |
 | DELETE | `/device-tokens` | Ya |
 | POST | `/safety-confirmations` | Ya |
@@ -1029,10 +976,12 @@ Backend mengirim data message (bukan hanya notification) agar Flutter bisa handl
 | GET | `/communities/{id}/join-requests` | Ya (pengelola) |
 | POST | `/communities/{id}/join-requests/{id}/approve\|reject` | Ya (pengelola) |
 | GET | `/communities/{id}/safety-board` | Ya (pengelola) |
-| POST | `/auth/otp/send` | Tidak |
-| POST | `/auth/otp/verify` | Tidak |
+| GET | `/air-quality` | Ya |
+| GET | `/faskes/nearby` | Ya |
 | GET | `/demo/status` | Ya |
 | POST | `/demo/earthquakes` | Ya + rate limit |
+| POST | `/auth/otp/send` | Tidak |
+| POST | `/auth/otp/verify` | Tidak |
 | POST | `/sos` | Ya + rate limit |
 | GET | `/sos` | Ya |
 | GET | `/sos/{id}` | Ya |
@@ -1051,9 +1000,9 @@ Docs web (Swagger): `http://127.0.0.1:8000/api/v1/docs`
 
 | Bagian | Status |
 |--------|--------|
-| Kontrak API Markdown | v1.2 — termasuk check-in + mode demo gempa |
-| Swagger UI `/api/v1/docs` | v1.2 — termasuk Demo / simulasi gempa |
-| Implementasi endpoint | Sudah (24+ route `/api/v1/*`) |
+| Kontrak API Markdown | v1.4.1 — udara + faskes |
+| Swagger UI `/api/v1/docs` | v1.4.1 — tag Air Quality / Faskes |
+| Implementasi endpoint | Sudah (route `/api/v1/*` termasuk modul kesehatan) |
 | Collection Postman/Insomnia | Belum (opsional) |
 
 Base URL lokal contoh: `http://127.0.0.1:8000/api/v1` atau via Laragon virtual host.
