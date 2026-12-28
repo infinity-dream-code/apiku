@@ -9,6 +9,7 @@ use App\Models\EmergencyNotificationLog;
 use App\Models\SafetyConfirmation;
 use App\Models\SosReport;
 use App\Models\User;
+use App\Services\Location\PlaceNameService;
 use App\Support\PhoneNumber;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -314,6 +315,10 @@ class NotifyEmergencyContactsJob implements ShouldQueue
         $lines[] = '';
 
         if ($hasCoords) {
+            $place = app(PlaceNameService::class)->resolve((float) $lat, (float) $lon);
+            if ($place !== null) {
+                $lines[] = 'Lokasi: '.$place;
+            }
             $lines[] = 'Lokasi terakhirnya akan dikirim sebagai pin peta di pesan berikutnya.';
             $lines[] = 'Titik koordinat: '.$lat.', '.$lon;
         } else {

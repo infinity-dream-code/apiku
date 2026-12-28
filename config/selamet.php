@@ -20,6 +20,13 @@ return [
     */
     'location_max_age_hours' => (int) env('LOCATION_MAX_AGE_HOURS', 24),
 
+    // Nama desa/kelurahan untuk pesan darurat.
+    'place_name' => [
+        'enabled' => (bool) env('PLACE_NAME_ENABLED', true),
+        'url' => env('PLACE_NAME_URL', 'https://nominatim.openstreetmap.org/reverse'),
+        'timeout' => (int) env('PLACE_NAME_TIMEOUT', 4),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Check-in harian (wellness / "apakah kamu aman?")
